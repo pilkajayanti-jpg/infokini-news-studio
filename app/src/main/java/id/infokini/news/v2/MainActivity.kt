@@ -697,10 +697,9 @@ private fun VideoStudioScreen(
                 VideoClipEdit(segment.uri, start * 1000L, end * 1000L)
             }
             val invalidIndex = sources.indexOfFirst { segment ->
-                val start = segment.startSeconds.toLongOrNull() ?: 0L
-                val end = segment.endSeconds.toLongOrNull() ?: 0L
-                start < 0L || (end > 0L && end <= start) ||
-                    (segment.durationMs > 0L && (start * 1000L >= segment.durationMs || (end > 0L && end * 1000L > segment.durationMs)))
+                val start = segment.startSeconds.toLongOrNull() ?: -1L
+                val end = segment.endSeconds.toLongOrNull() ?: -1L
+                !isValidVideoClipRange(start, end, segment.durationMs)
             }
             if (invalidIndex >= 0) {
                 val bad = sources[invalidIndex]
@@ -905,11 +904,16 @@ private fun VideoStudioScreen(
                     exportStatus = "Pilih segmen yang akan dipisah."
                 } else if (end <= 0L) {
                     exportStatus = "Isi waktu akhir segmen terlebih dahulu agar titik pisah dapat dihitung."
-                } else if (split == null || split <= start || split >= end) {
+                } else if (split == null || !isValidVideoSplit(start, end, split)) {
                     exportStatus = "Titik pisah harus berada di antara waktu mulai dan waktu akhir."
                 } else {
                     val first = current.copy(endSeconds = split.toString())
-                    val second = VideoSegment(uri = current.uri, startSeconds = split.toString(), endSeconds = end.toString())
+                    val second = VideoSegment(
+                        uri = current.uri,
+                        startSeconds = split.toString(),
+                        endSeconds = end.toString(),
+                        durationMs = current.durationMs
+                    )
                     videoSegments = videoSegments.toMutableList().also { it[selectedClipIndex] = first; it.add(selectedClipIndex + 1, second) }
                     trimStartSeconds = first.startSeconds
                     trimEndSeconds = first.endSeconds
