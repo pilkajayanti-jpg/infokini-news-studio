@@ -19,6 +19,7 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.widget.VideoView
 import android.media.MediaMetadataRetriever
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.EditedMediaItem
@@ -154,7 +155,7 @@ private fun InfoKiniApp() {
                 when (page) {
                     Page.HOME -> HomePage { page = it }
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE })
-                    Page.VIDEO_TIMELINE -> VideoTimelinePage(timelineVideos, { pickTimelineVideos.launch(arrayOf("video/*")) }, { timelineVideos = it }, { first -> video = first; page = Page.VIDEO })
+                    Page.VIDEO_TIMELINE -> VideoTimelinePage(timelineVideos, { pickTimelineVideos.launch(arrayOf("video/*")) }, { timelineVideos = it }, { first -> video = first; page = Page.VIDEO }, music, { pickMusic.launch(arrayOf("audio/*")) })
                     Page.PHOTO -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
                     Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
@@ -378,7 +379,7 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
 
 @Composable
 @OptIn(UnstableApi::class)
-private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit) {
+private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit, music: Uri?, pickMusic: () -> Unit) {
     var status by remember { mutableStateOf("Pilih beberapa video untuk menyusun urutan paket berita.") }
     var exporting by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -400,6 +401,8 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                 HorizontalDivider(color = Color(0xFF29486B))
             }
             ActionButton("＋ TAMBAH BEBERAPA VIDEO", pick, true)
+            Text("MUSIK LATAR: " + (music?.lastPathSegment ?: "Belum dipilih"), color = Muted, fontSize = 11.sp)
+            ActionButton("PILIH MUSIK LATAR", pickMusic)
             if (clips.isNotEmpty()) ActionButton("GUNAKAN KLIP PERTAMA DI EDITOR", { clips.firstOrNull()?.let(useFirst) })
             ActionButton(if (exporting) "SEDANG MENGGABUNGKAN..." else "GABUNGKAN KLIP & EKSPOR MP4", {
                 if (clips.size < 2) {
@@ -409,8 +412,17 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                     status = "Menyiapkan komposisi beberapa klip..."
                     val output = File(context.cacheDir, "infokini_timeline_" + System.currentTimeMillis() + ".mp4")
                     val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).build() }
-                    val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
-                    val composition = Composition.Builder(sequence).build()
+                    val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
+                    val sequences = mutableListOf(videoSequence)
+                    if (music != null) {
+                        val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music)).build()
+                        val musicSequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+                            .addItem(musicItem)
+                            .setIsLooping(true)
+                            .build()
+                        sequences.add(musicSequence)
+                    }
+                    val composition = Composition.Builder(sequences).build()
                     val listener = object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: androidx.media3.transformer.ExportResult) {
                             try {
@@ -456,7 +468,7 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
         }
         CardBlock {
             Text("STATUS MESIN TIMELINE", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("Timeline kini dapat menggabungkan seluruh klip sesuai urutan menjadi satu MP4. Pemotongan per klip, transisi visual, overlay permanen, dan mixing musik terpisah masih belum tersedia.", color = Gold, fontSize = 11.sp)
+            Text("Timeline dapat menggabungkan klip sesuai urutan menjadi MP4 dan mencampurkan satu file musik latar berulang selama video. Kontrol volume musik, fade, trim per klip, transisi, dan overlay grafis masih belum tersedia.", color = Gold, fontSize = 11.sp)
         }
     }
 }
