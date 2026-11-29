@@ -169,6 +169,8 @@ private fun InfoKiniStudioV2() {
                         "Redaktur", "AI Redaktur" -> EditorialSourceScreen()
                         "Narasi / TTS" -> TtsScreen()
                         "Grafis Olahraga", "Berita Olahraga" -> SportsScreen()
+                        "Pengaturan" -> StudioSettingsScreen()
+                        "Panduan & Diagnostik" -> DiagnosticsScreen()
                         "Template Berita" -> { selected = "Video" }
                         "Lainnya" -> MoreScreen(onOpen = { module ->
                             selected = when (module) {
@@ -1277,6 +1279,108 @@ private fun exportNewsPoster(
         outputBitmap?.recycle()
     }
 }
+@Composable
+private fun StudioSettingsScreen() {
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences("infokini_studio_preferences_v2", android.content.Context.MODE_PRIVATE)
+    }
+    var channelName by remember { mutableStateOf(prefs.getString("channel_name", "INFOKINI.NEWS").orEmpty()) }
+    var slogan by remember { mutableStateOf(prefs.getString("channel_slogan", "BERPIKIR TAJAM, MENGUNGKAP KEBENARAN").orEmpty()) }
+    var defaultReporter by remember { mutableStateOf(prefs.getString("default_reporter", "").orEmpty()) }
+    var defaultLocation by remember { mutableStateOf(prefs.getString("default_location", "").orEmpty()) }
+    var defaultTicker by remember { mutableStateOf(prefs.getString("default_ticker", "INFO KINI | BERPIKIR TAJAM, MENGUNGKAP KEBENARAN").orEmpty()) }
+    var quality by remember { mutableStateOf(prefs.getString("video_quality", "720p").orEmpty()) }
+    var status by remember { mutableStateOf("Pengaturan tersimpan di perangkat ini.") }
+
+    Column(
+        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("PENGATURAN STUDIO", color = Cyan, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        Text("Atur identitas kanal dan nilai awal produksi. Pengaturan ini berlaku sebagai preferensi lokal pada perangkat.", color = Muted, fontSize = 12.sp)
+        OutlinedTextField(value = channelName, onValueChange = { channelName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Nama kanal") }, singleLine = true)
+        OutlinedTextField(value = slogan, onValueChange = { slogan = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Slogan kanal") }, singleLine = true)
+        OutlinedTextField(value = defaultReporter, onValueChange = { defaultReporter = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Nama reporter default") }, singleLine = true)
+        OutlinedTextField(value = defaultLocation, onValueChange = { defaultLocation = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Lokasi liputan default") }, singleLine = true)
+        OutlinedTextField(value = defaultTicker, onValueChange = { defaultTicker = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Running text default") })
+        Text("KUALITAS EKSPOR YANG DIINGINKAN", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("720p", "1080p").forEach { option ->
+                if (quality == option) Button(onClick = { quality = option }, modifier = Modifier.weight(1f)) { Text(option) }
+                else OutlinedButton(onClick = { quality = option }, modifier = Modifier.weight(1f)) { Text(option) }
+            }
+        }
+        Button(
+            onClick = {
+                val saved = prefs.edit()
+                    .putString("channel_name", channelName.trim().ifBlank { "INFOKINI.NEWS" })
+                    .putString("channel_slogan", slogan.trim())
+                    .putString("default_reporter", defaultReporter.trim())
+                    .putString("default_location", defaultLocation.trim())
+                    .putString("default_ticker", defaultTicker.trim())
+                    .putString("video_quality", quality)
+                    .commit()
+                status = if (saved) "Pengaturan berhasil disimpan." else "Gagal menyimpan pengaturan. Periksa ruang penyimpanan."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Simpan pengaturan") }
+        Text(status, color = Gold, fontSize = 11.sp)
+        Text("Catatan: kualitas 720p/1080p adalah preferensi redaksi; pilihan ini belum otomatis mengubah konfigurasi encoder ekspor yang masih perlu diintegrasikan.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun DiagnosticsScreen() {
+    val context = LocalContext.current
+    val activityManager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val memory = android.app.ActivityManager.MemoryInfo().also { activityManager.getMemoryInfo(it) }
+    val storage = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+    val freeBytes = storage.availableBytes
+    val camera = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
+    val microphone = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_MICROPHONE)
+    val cameraPermission = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val micPermission = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val networkManager = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+    val activeNetwork = networkManager.activeNetwork
+    val connected = activeNetwork != null && networkManager.getNetworkCapabilities(activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+
+    Column(
+        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("PANDUAN & DIAGNOSTIK", color = Cyan, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        Text("Informasi perangkat yang membantu saat memeriksa masalah aplikasi.", color = Muted, fontSize = 12.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("PERANGKAT", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Model: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}", color = SoftWhite, fontSize = 12.sp)
+                Text("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})", color = SoftWhite, fontSize = 12.sp)
+                Text("Memori tersedia: ${memory.availMem / (1024 * 1024)} MB", color = SoftWhite, fontSize = 12.sp)
+                Text("Penyimpanan kosong: ${freeBytes / (1024L * 1024L)} MB", color = SoftWhite, fontSize = 12.sp)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("KOMPONEN DAN IZIN", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("Kamera tersedia: ${if (camera) "Ya" else "Tidak"} • Izin: ${if (cameraPermission) "Diizinkan" else "Belum diizinkan"}", color = SoftWhite, fontSize = 12.sp)
+                Text("Mikrofon tersedia: ${if (microphone) "Ya" else "Tidak"} • Izin: ${if (micPermission) "Diizinkan" else "Belum diizinkan"}", color = SoftWhite, fontSize = 12.sp)
+                Text("Koneksi internet: ${if (connected) "Terdeteksi" else "Tidak terdeteksi"}", color = SoftWhite, fontSize = 12.sp)
+            }
+        }
+        Button(
+            onClick = {
+                val intent = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = android.net.Uri.parse("package:${context.packageName}")
+                }
+                context.startActivity(intent)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Buka pengaturan izin InfoKini") }
+        Text("Pemeriksaan ini hanya membaca kondisi perangkat saat halaman dibuka. Hasilnya bukan jaminan semua perangkat mendukung encoding video atau siaran langsung.", color = Muted, fontSize = 11.sp)
+    }
+}
+
 @Composable
 private fun ModuleWorkspaceScreen(module: String) {
     val context = LocalContext.current
