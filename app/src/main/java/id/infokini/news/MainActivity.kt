@@ -314,6 +314,7 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
                     val density = ctx.resources.displayMetrics.density
                     val frame = FrameLayout(ctx).apply { setBackgroundColor(android.graphics.Color.BLACK) }
                     val player = VideoView(ctx).apply {
+                        tag = video?.toString()
                         setVideoURI(video)
                         setOnPreparedListener { media -> media.isLooping = true; start() }
                     }
@@ -355,6 +356,14 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
                     frame
                 },
                 update = { frame ->
+                    val player = frame.getChildAt(0) as? VideoView
+                    if (player != null && player.tag != video?.toString()) {
+                        player.tag = video?.toString()
+                        if (video != null) {
+                            player.setVideoURI(video)
+                            player.setOnPreparedListener { media -> media.isLooping = true; player.start() }
+                        } else player.stopPlayback()
+                    }
                     val labels = frame.tag as? List<*>
                     (labels?.getOrNull(0) as? TextView)?.text = "INFO KINI  •  NEWS STUDIO  •  infokini.news"
                     (labels?.getOrNull(1) as? TextView)?.text = headline.ifBlank { "JUDUL BERITA TAMPIL DI SINI" }
