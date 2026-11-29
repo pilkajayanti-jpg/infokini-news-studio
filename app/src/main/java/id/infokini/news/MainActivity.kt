@@ -25,7 +25,7 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.common.audio.GainProcessor
-import androidx.media3.common.audio.DefaultGainProvider
+import androidx.media3.common.audio.GainProcessor.GainProvider
 import androidx.media3.transformer.Composition
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Transformer
@@ -419,7 +419,11 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                     val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).build() }
                     val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
                     val composition = if (music != null) {
-                        val musicEffects = Effects(listOf(GainProcessor(DefaultGainProvider.Builder(musicVolume).build())), emptyList())
+                        val musicGain = object : GainProvider {
+                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = musicVolume
+                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = androidx.media3.common.C.TIME_UNSET
+                        }
+                        val musicEffects = Effects(listOf(GainProcessor(musicGain)), emptyList())
                         val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music)).setEffects(musicEffects).build()
                         val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem))
                             .buildUpon()
