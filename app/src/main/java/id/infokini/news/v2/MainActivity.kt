@@ -166,7 +166,7 @@ private fun InfoKiniStudioV2() {
                         "Foto" -> PhotoStudioScreen()
                         "Proyek Saya" -> ProjectManagerScreen()
                         "Galeri Media" -> MediaLibraryScreen()
-                        "Redaktur", "AI Redaktur" -> EditorialScreen()
+                        "Redaktur", "AI Redaktur" -> EditorialSourceScreen()
                         "Narasi / TTS" -> TtsScreen()
                         "Grafis Olahraga", "Berita Olahraga" -> SportsScreen()
                         "Template Berita" -> { selected = "Video" }
