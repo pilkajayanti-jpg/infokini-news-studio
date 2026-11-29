@@ -565,7 +565,7 @@ private fun PhotoPage(
                 }, true)
             }
             ActionButton("＋ PILIH FOTO", pick, true)
-            Text("Penyesuaian tampil di pratinjau dan tersimpan pada proyek. Ekspor poster final belum diaktifkan.", color = Gold, fontSize = 11.sp)
+            Text("Editor foto saat ini mendukung kecerahan, kontras, saturasi, rotasi, pratinjau, dan ekspor JPG ke Galeri. Layer teks, stiker, crop bebas, dan template poster lanjutan belum tersedia.", color = Gold, fontSize = 11.sp)
         }
     }
 }
