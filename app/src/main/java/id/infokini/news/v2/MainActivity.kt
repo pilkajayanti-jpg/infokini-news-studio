@@ -671,12 +671,18 @@ private fun VideoStudioScreen(
         picked.forEach { uri ->
             try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
         }
-        videoSegments = picked.map { uri -> VideoSegment(uri = uri, durationMs = readVideoDurationMs(context, uri)) }
-        selectedClipIndex = 0
-        trimStartSeconds = "0"
-        trimEndSeconds = "0"
-        splitAtSeconds = ""
-        exportStatus = if (picked.isEmpty()) "Tidak ada video yang dipilih." else "${picked.size} video berhasil dimasukkan ke timeline."
+        if (picked.isNotEmpty()) {
+            val firstNewIndex = videoSegments.size
+            val imported = picked.map { uri ->
+                VideoSegment(uri = uri, durationMs = readVideoDurationMs(context, uri))
+            }
+            videoSegments = videoSegments + imported
+            selectedClipIndex = firstNewIndex
+            trimStartSeconds = "0"
+            trimEndSeconds = "0"
+            splitAtSeconds = ""
+        }
+        exportStatus = if (picked.isEmpty()) "Tidak ada video yang dipilih." else "${picked.size} video ditambahkan ke timeline. Total: ${videoSegments.size} klip."
     }
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { pickedLogo ->
         logoUri = pickedLogo
