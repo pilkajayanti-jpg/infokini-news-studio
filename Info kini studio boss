@@ -1,0 +1,3908 @@
+- Bagian 1 (di bawah): Struktur Gradle & Version Catalog, AndroidManifest,
+    Resource XML, Theme & Branding Engine (infokini.news), Room Database +
+    Converters + DAO, DataStore Pengaturan, Storage & MediaStore Exporter,
+    Manajemen Proyek, Media & Aset, Template, Pengaturan, Dashboard Utama 14
+    Menu, serta MainActivity & InfoKiniNavHost yang dapat langsung dikompilasi.
+  - Bagian 2–5 (lanjutan berikutnya): Editor Foto & Poster/Breaking News, Grafis
+    Olahraga Sepak Bola, Editor Video Timeline (Media3 Transformer), Studio
+    Video Berita TV, Redaksi RSS + Backend AI Proxy (Node.js), Narasi TTS id-ID
+    & Presenter Teleprompter CameraX, Live Streaming RTMP, serta Unit &
+    Instrumentation Test.
+
+BAGIAN 1 — FONDASI PROYEK, DATABASE, BRANDING, PROYEK, MEDIA, PENGATURAN & DASHBOARD
+
+1. Konfigurasi Gradle & Proyek Root
+
+settings.gradle.kts
+
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+    }
+}
+
+rootProject.name = "InfoKiniNewsStudio"
+include(":app")
+
+build.gradle.kts
+
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ksp) apply false
+}
+
+gradle.properties
+
+org.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true
+
+gradle/wrapper/gradle-wrapper.properties
+
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+
+gradle/libs.versions.toml
+
+[versions]
+agp = "8.13.2"
+kotlin = "2.2.10"
+ksp = "2.2.10-2.0.2"
+coreKtx = "1.16.0"
+lifecycle = "2.9.0"
+activityCompose = "1.10.1"
+composeBom = "2026.01.01"
+navigationCompose = "2.10.2"
+serializationJson = "1.7.3"
+room = "2.8.5"
+datastore = "1.3.0"
+work = "2.12.0"
+media3 = "1.11.1"
+cameraX = "1.7.0"
+okhttp = "4.12.0"
+coil = "3.1.0"
+coroutines = "1.10.1"
+rootEncoder = "2.8.2"
+exifinterface = "1.4.1"
+desugarJdkLibs = "2.1.5"
+junit = "4.13.2"
+androidxTestExt = "1.2.1"
+espresso = "3.6.1"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+androidx-room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
+
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+androidx-media3-transformer = { group = "androidx.media3", name = "media3-transformer", version.ref = "media3" }
+androidx-media3-effect = { group = "androidx.media3", name = "media3-effect", version.ref = "media3" }
+androidx-media3-common = { group = "androidx.media3", name = "media3-common", version.ref = "media3" }
+androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
+
+androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "cameraX" }
+androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "cameraX" }
+androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "cameraX" }
+androidx-camera-video = { group = "androidx.camera", name = "camera-video", version.ref = "cameraX" }
+androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "cameraX" }
+
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
+squareup-okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+rootencoder-library = { group = "com.github.pedroSG94.RootEncoder", name = "library", version.ref = "rootEncoder" }
+rootencoder-extra-sources = { group = "com.github.pedroSG94.RootEncoder", name = "extra-sources", version.ref = "rootEncoder" }
+
+desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExt" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+
+2. Konfigurasi Modul App, Manifest & Resource
+
+app/build.gradle.kts
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+}
+
+android {
+    namespace = "news.infokini.studio"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "news.infokini.studio"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables {
+            useSupportLibrary = true
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            isDebuggable = true
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Konfigurasi signing release dibaca dari environment atau keystore.properties lokal jika tersedia
+            val keystorePath = System.getenv("INFOKINI_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                signingConfig = signingConfigs.create("release") {
+                    storeFile = file(keystorePath)
+                    storePassword = System.getenv("INFOKINI_KEYSTORE_PASSWORD") ?: ""
+                    keyAlias = System.getenv("INFOKINI_KEY_ALIAS") ?: ""
+                    keyPassword = System.getenv("INFOKINI_KEY_PASSWORD") ?: ""
+                }
+            }
+        }
+    }
+
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity.compose)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)
+
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
+    implementation(libs.androidx.media3.common)
+    implementation(libs.androidx.media3.ui)
+
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.video)
+    implementation(libs.androidx.camera.view)
+
+    implementation(libs.androidx.exifinterface)
+    implementation(libs.squareup.okhttp)
+    implementation(libs.coil.compose)
+    implementation(libs.rootencoder.library)
+    implementation(libs.rootencoder.extra.sources)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+app/proguard-rules.pro
+
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keep class news.infokini.studio.navigation.** { *; }
+-keepclassmembers class * {
+    @kotlinx.serialization.Serializable <fields>;
+}
+-keep class androidx.media3.** { *; }
+-dontwarn com.pedro.**
+-keep class com.pedro.** { *; }
+
+app/src/main/AndroidManifest.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Izin akses media sesuai versi Android -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <application
+        android:name=".InfoKiniApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.InfoKiniStudio"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="36">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+    </application>
+</manifest>
+
+app/src/main/res/xml/file_paths.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="project_files" path="projects/" />
+    <files-path name="exports" path="exports/" />
+    <files-path name="assets" path="assets/" />
+    <cache-path name="temp_cache" path="." />
+</paths>
+
+app/src/main/res/values/strings.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">InfoKini News Studio</string>
+    <string name="brand_domain">infokini.news</string>
+</resources>
+
+app/src/main/res/values/themes.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.InfoKiniStudio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#FF090E1A</item>
+        <item name="android:navigationBarColor">#FF090E1A</item>
+    </style>
+</resources>
+
+(Catatan: Untuk ikon launcher @mipmap/ic_launcher & @mipmap/ic_launcher_round,
+Anda dapat menggunakan Adaptive Icon default Android Studio atau menghasilkan
+via Image Asset Studio di Android Studio dari vector logo infokini.news
+berikut.)
+
+app/src/main/res/drawable/ic_infokini_brand.xml
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0B1324"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#D91E2A"
+        android:pathData="M18,28 L52,28 L52,80 L18,80 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,38 L39,38 L39,70 L31,70 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M56,28 L66,28 L66,49 L80,28 L91,28 L75,52 L92,80 L80,80 L66,57 L66,80 L56,80 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M18,84 L90,84 L90,89 L18,89 Z" />
+</vector>
+
+3. Core Theme, Branding Engine, Permissions & Storage Manager
+
+app/src/main/java/news/infokini/studio/core/ui/theme/Theme.kt
+
+package news.infokini.studio.core.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+object BroadcastColors {
+    val DeepNavy = Color(0xFF090E1A)
+    val StudioSurface = Color(0xFF11192B)
+    val StudioCard = Color(0xFF182238)
+    val StudioCardElevated = Color(0xFF1F2B46)
+    val BroadcastRed = Color(0xFFD91E2A)
+    val BroadcastRedSoft = Color(0xFF471219)
+    val LiveAmber = Color(0xFFF59E0B)
+    val VerifiedEmerald = Color(0xFF10B981)
+    val EditorialCyan = Color(0xFF0EA5E9)
+    val TextPrimary = Color(0xFFF8FAFC)
+    val TextSecondary = Color(0xFF94A3B8)
+    val DividerSubtle = Color(0xFF283552)
+}
+
+private val DarkBroadcastScheme = darkColorScheme(
+    primary = BroadcastColors.BroadcastRed,
+    onPrimary = Color.White,
+    primaryContainer = BroadcastColors.BroadcastRedSoft,
+    onPrimaryContainer = Color(0xFFFFDADA),
+    secondary = BroadcastColors.EditorialCyan,
+    onSecondary = Color(0xFF041E2B),
+    secondaryContainer = Color(0xFF0C354D),
+    onSecondaryContainer = Color(0xFFCCEFFF),
+    tertiary = BroadcastColors.LiveAmber,
+    onTertiary = Color(0xFF1F1400),
+    background = BroadcastColors.DeepNavy,
+    onBackground = BroadcastColors.TextPrimary,
+    surface = BroadcastColors.StudioSurface,
+    onSurface = BroadcastColors.TextPrimary,
+    surfaceVariant = BroadcastColors.StudioCard,
+    onSurfaceVariant = BroadcastColors.TextSecondary,
+    outline = BroadcastColors.DividerSubtle,
+    error = Color(0xFFEF4444),
+    onError = Color.White
+)
+
+private val LightBroadcastScheme = lightColorScheme(
+    primary = Color(0xFFC81925),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDAD9),
+    onPrimaryContainer = Color(0xFF410005),
+    secondary = Color(0xFF0369A1),
+    onSecondary = Color.White,
+    tertiary = Color(0xFFD97706),
+    onTertiary = Color.White,
+    background = Color(0xFFF1F5F9),
+    onBackground = Color(0xFF0F172A),
+    surface = Color.White,
+    onSurface = Color(0xFF0F172A),
+    surfaceVariant = Color(0xFFE2E8F0),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFCBD5E1)
+)
+
+private val StudioTypography = Typography(
+    headlineLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.5).sp
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 28.sp
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 22.sp
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 18.sp
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        letterSpacing = 0.6.sp
+    )
+)
+
+@Composable
+fun InfoKiniStudioTheme(
+    darkTheme: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    MaterialTheme(
+        colorScheme = if (darkTheme) DarkBroadcastScheme else LightBroadcastScheme,
+        typography = StudioTypography,
+        content = content
+    )
+}
+
+app/src/main/java/news/infokini/studio/core/branding/BrandWatermarkEngine.kt
+
+package news.infokini.studio.core.branding
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+data class BroadcastOverlaySpec(
+    val headline: String = "",
+    val subHeadline: String = "",
+    val reporterName: String = "",
+    val location: String = "",
+    val runningText: String = "",
+    val brandText: String = "infokini.news",
+    val badgeText: String = "LAPORAN UTAMA",
+    val showClock: Boolean = true,
+    val showWatermark: Boolean = true,
+    val primaryColorInt: Int = 0xFFD91E2A.toInt(),
+    val accentColorInt: Int = 0xFFF59E0B.toInt(),
+    val surfaceColorInt: Int = 0xE60B1220.toInt(),
+    val textColorInt: Int = Color.WHITE,
+    val watermarkAlpha: Int = 230,
+    val customLogoPath: String? = null
+)
+
+object BrandWatermarkEngine {
+
+    private val clockFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy • HH:mm 'WIB'", Locale("id", "ID"))
+
+    fun createInfoKiniBadgeBitmap(
+        widthPx: Int = 460,
+        heightPx: Int = 112,
+        primaryColor: Int = 0xFFD91E2A.toInt(),
+        accentColor: Int = 0xFFF59E0B.toInt(),
+        alpha: Int = 240,
+        customLogoPath: String? = null
+    ): Bitmap {
+        if (!customLogoPath.isNullOrBlank()) {
+            val file = File(customLogoPath)
+            if (file.exists()) {
+                val decoded = BitmapFactory.decodeFile(file.absolutePath)
+                if (decoded != null) {
+                    return Bitmap.createScaledBitmap(decoded, widthPx, heightPx, true)
+                }
+            }
+        }
+
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xE60B1220.toInt()
+            this.alpha = alpha
+        }
+        val redPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = primaryColor
+            this.alpha = alpha
+        }
+        val amberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accentColor
+            this.alpha = alpha
+        }
+
+        val outerRect = RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat())
+        canvas.drawRoundRect(outerRect, 14f, 14f, bgPaint)
+
+        val leftTagWidth = widthPx * 0.44f
+        val leftRect = RectF(0f, 0f, leftTagWidth, heightPx * 0.78f)
+        canvas.drawRoundRect(leftRect, 14f, 14f, redPaint)
+
+        val bottomBar = RectF(0f, heightPx * 0.80f, widthPx.toFloat(), heightPx.toFloat())
+        canvas.drawRect(bottomBar, amberPaint)
+
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textSize = heightPx * 0.34f
+            this.alpha = alpha
+        }
+        canvas.drawText("INFO", widthPx * 0.05f, heightPx * 0.50f, textPaint)
+        canvas.drawText("KINI", leftTagWidth + widthPx * 0.04f, heightPx * 0.50f, textPaint)
+
+        val domainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF090E1A.toInt()
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textSize = heightPx * 0.16f
+            this.alpha = alpha
+        }
+        canvas.drawText("infokini.news • MEDIA DIGITAL", widthPx * 0.05f, heightPx * 0.94f, domainPaint)
+
+        return bitmap
+    }
+
+    fun renderTvBroadcastFrameOverlay(
+        canvasWidth: Int,
+        canvasHeight: Int,
+        spec: BroadcastOverlaySpec,
+        tickerOffsetFraction: Float = 0f
+    ): Bitmap {
+        val bitmap = Bitmap.createBitmap(canvasWidth, canvasHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        // 1. Logo & Jam di sudut kanan atas
+        if (spec.showWatermark) {
+            val badgeW = (canvasWidth * 0.22f).toInt().coerceIn(220, 440)
+            val badgeH = (badgeW * 0.24f).toInt().coerceIn(56, 112)
+            val badge = createInfoKiniBadgeBitmap(
+                widthPx = badgeW,
+                heightPx = badgeH,
+                primaryColor = spec.primaryColorInt,
+                accentColor = spec.accentColorInt,
+                alpha = spec.watermarkAlpha,
+                customLogoPath = spec.customLogoPath
+            )
+            val marginX = canvasWidth * 0.03f
+            val marginY = canvasHeight * 0.035f
+            canvas.drawBitmap(badge, canvasWidth - badgeW - marginX, marginY, null)
+            badge.recycle()
+
+            if (spec.showClock) {
+                val clockBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = spec.surfaceColorInt
+                }
+                val clockTop = marginY + badgeH + 8f
+                val clockRect = RectF(
+                    canvasWidth - badgeW - marginX,
+                    clockTop,
+                    canvasWidth - marginX,
+                    clockTop + badgeH * 0.45f
+                )
+                canvas.drawRoundRect(clockRect, 8f, 8f, clockBg)
+
+                val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = spec.textColorInt
+                    textSize = (canvasHeight * 0.018f).coerceAtLeast(16f)
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                    textAlign = Paint.Align.CENTER
+                }
+                val nowStr = LocalDateTime.now().format(clockFormatter)
+                canvas.drawText(
+                    nowStr,
+                    clockRect.centerX(),
+                    clockRect.centerY() + clockPaint.textSize * 0.35f,
+                    clockPaint
+                )
+            }
+        }
+
+        // 2. Badge siaran di sudut kiri atas (LIVE / BREAKING / LOKASI)
+        if (spec.badgeText.isNotBlank() || spec.location.isNotBlank()) {
+            val marginX = canvasWidth * 0.03f
+            val marginY = canvasHeight * 0.035f
+            val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = spec.primaryColorInt
+            }
+            val labelText = buildString {
+                if (spec.badgeText.isNotBlank()) append(spec.badgeText.uppercase(Locale("id", "ID")))
+                if (spec.location.isNotBlank()) {
+                    if (isNotEmpty()) append("  |  ")
+                    append(spec.location.uppercase(Locale("id", "ID")))
+                }
+            }
+            val tagTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = (canvasHeight * 0.022f).coerceAtLeast(18f)
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            val textW = tagTextPaint.measureText(labelText)
+            val pillH = tagTextPaint.textSize * 1.9f
+            val pillRect = RectF(marginX, marginY, marginX + textW + 44f, marginY + pillH)
+            canvas.drawRoundRect(pillRect, 10f, 10f, badgePaint)
+            canvas.drawText(
+                labelText,
+                marginX + 22f,
+                marginY + pillH * 0.68f,
+                tagTextPaint
+            )
+        }
+
+        // 3. Lower Third + Running Text di bagian bawah
+        val hasTicker = spec.runningText.isNotBlank()
+        val tickerH = if (hasTicker) (canvasHeight * 0.052f).coerceAtLeast(38f) else 0f
+        val hasLowerThird = spec.headline.isNotBlank() || spec.reporterName.isNotBlank()
+
+        if (hasLowerThird) {
+            val marginX = canvasWidth * 0.03f
+            val ltBottom = canvasHeight - tickerH - (canvasHeight * 0.025f)
+            val ltHeight = (canvasHeight * 0.145f).coerceAtLeast(96f)
+            val ltTop = ltBottom - ltHeight
+            val ltRight = canvasWidth - marginX
+
+            val gradPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    marginX, ltTop, ltRight, ltBottom,
+                    intArrayOf(spec.surfaceColorInt, 0xCC11192B.toInt()),
+                    null,
+                    Shader.TileMode.CLAMP
+                )
+            }
+            val ltRect = RectF(marginX, ltTop, ltRight, ltBottom)
+            canvas.drawRoundRect(ltRect, 12f, 12f, gradPaint)
+
+            // Aksen garis vertikal merah di kiri lower third
+            val accentBar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spec.primaryColorInt }
+            canvas.drawRoundRect(RectF(marginX, ltTop, marginX + 14f, ltBottom), 8f, 8f, accentBar)
+
+            // Strip Reporter / Brand di atas headline
+            val metaStripH = ltHeight * 0.30f
+            val metaStripPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spec.primaryColorInt }
+            canvas.drawRect(marginX + 14f, ltTop, marginX + (ltRight - marginX) * 0.55f, ltTop + metaStripH, metaStripPaint)
+
+            val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = metaStripH * 0.54f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            val metaLine = buildString {
+                if (spec.reporterName.isNotBlank()) append("REPORTER: ${spec.reporterName.uppercase(Locale("id", "ID"))}")
+                if (spec.brandText.isNotBlank()) {
+                    if (isNotEmpty()) append("  •  ")
+                    append(spec.brandText)
+                }
+            }
+            canvas.drawText(metaLine, marginX + 28f, ltTop + metaStripH * 0.72f, metaPaint)
+
+            // Headline utama
+            val headlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = spec.textColorInt
+                textSize = ltHeight * 0.30f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            val clippedHeadline = clipTextToWidth(spec.headline, headlinePaint, ltRight - marginX - 52f)
+            canvas.drawText(clippedHeadline, marginX + 28f, ltTop + metaStripH + ltHeight * 0.36f, headlinePaint)
+
+            // Subheadline
+            if (spec.subHeadline.isNotBlank()) {
+                val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFFE2E8F0.toInt()
+                    textSize = ltHeight * 0.19f
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                }
+                val clippedSub = clipTextToWidth(spec.subHeadline, subPaint, ltRight - marginX - 52f)
+                canvas.drawText(clippedSub, marginX + 28f, ltBottom - ltHeight * 0.12f, subPaint)
+            }
+        }
+
+        // 4. Running Text / Ticker
+        if (hasTicker) {
+            val tickerTop = canvasHeight - tickerH
+            val bgPaint = Paint().apply { color = 0xF2090E1A.toInt() }
+            canvas.drawRect(0f, tickerTop, canvasWidth.toFloat(), canvasHeight.toFloat(), bgPaint)
+
+            val brandTagWidth = (canvasWidth * 0.18f).coerceAtLeast(150f)
+            val tagPaint = Paint().apply { color = spec.primaryColorInt }
+            canvas.drawRect(0f, tickerTop, brandTagWidth, canvasHeight.toFloat(), tagPaint)
+
+            val brandLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = tickerH * 0.44f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+            }
+            canvas.drawText(
+                "INFOKINI",
+                brandTagWidth / 2f,
+                tickerTop + tickerH * 0.66f,
+                brandLabelPaint
+            )
+
+            val tickerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = spec.accentColorInt
+                textSize = tickerH * 0.46f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            val fullTicker = "  ●  ${spec.runningText}  ●  ${spec.brandText}  "
+            val textWidth = tickerTextPaint.measureText(fullTicker).coerceAtLeast(1f)
+            val availableStart = brandTagWidth + 16f
+            val scrollX = availableStart - (tickerOffsetFraction * textWidth)
+
+            canvas.save()
+            canvas.clipRect(availableStart, tickerTop, canvasWidth.toFloat(), canvasHeight.toFloat())
+            var x = scrollX
+            while (x < canvasWidth) {
+                canvas.drawText(fullTicker, x, tickerTop + tickerH * 0.67f, tickerTextPaint)
+                x += textWidth
+            }
+            canvas.restore()
+        }
+
+        return bitmap
+    }
+
+    private fun clipTextToWidth(text: String, paint: Paint, maxWidth: Float): String {
+        if (paint.measureText(text) <= maxWidth) return text
+        var end = text.length
+        while (end > 3 && paint.measureText(text.substring(0, end) + "…") > maxWidth) {
+            end--
+        }
+        return text.substring(0, end) + "…"
+    }
+}
+
+app/src/main/java/news/infokini/studio/core/permissions/PermissionHelper.kt
+
+package news.infokini.studio.core.permissions
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+
+object PermissionHelper {
+
+    fun mediaReadPermissions(): Array<String> {
+        return when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_AUDIO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+            )
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_AUDIO
+            )
+            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
+
+    fun cameraAndAudioPermissions(): Array<String> = arrayOf(
+        Manifest.permission.CAMERA,
+        Manifest.permission.RECORD_AUDIO
+    )
+
+    fun hasPermissions(context: Context, permissions: Array<String>): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            permissions.contains(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        ) {
+            val visualSelected = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+            ) == PackageManager.PERMISSION_GRANTED
+            val fullVisual = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_MEDIA_IMAGES
+            ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_MEDIA_VIDEO
+            ) == PackageManager.PERMISSION_GRANTED
+            if (visualSelected || fullVisual) return true
+        }
+        return permissions.all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/core/storage/MediaStorageManager.kt
+
+package news.infokini.studio.core.storage
+
+import android.content.ContentValues
+import android.content.Context
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.UUID
+
+data class ImportedMediaMeta(
+    val localPath: String,
+    val displayName: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val durationMs: Long,
+    val width: Int,
+    val height: Int
+)
+
+enum class ExportMediaCategory {
+    VIDEO_MP4,
+    IMAGE_PNG,
+    IMAGE_JPG,
+    AUDIO_WAV
+}
+
+class MediaStorageManager(private val context: Context) {
+
+    private val projectsRootDir: File
+        get() = File(context.filesDir, "projects").apply { mkdirs() }
+
+    private val assetsRootDir: File
+        get() = File(context.filesDir, "assets").apply { mkdirs() }
+
+    private val exportsRootDir: File
+        get() = File(context.filesDir, "exports").apply { mkdirs() }
+
+    fun getProjectDir(projectId: String): File =
+        File(projectsRootDir, projectId).apply { mkdirs() }
+
+    fun createExportOutputFile(prefix: String, extension: String): File {
+        val safeExt = extension.trimStart('.')
+        val filename = "${prefix}_${System.currentTimeMillis()}.$safeExt"
+        return File(exportsRootDir, filename)
+    }
+
+    fun createTempFile(prefix: String, extension: String): File {
+        val safeExt = extension.trimStart('.')
+        return File(context.cacheDir, "${prefix}_${UUID.randomUUID()}.$safeExt")
+    }
+
+    suspend fun importUriToAppAssets(
+        uri: Uri,
+        subFolder: String = "library",
+        allowedPrefixes: Set<String> = setOf("video/", "image/", "audio/")
+    ): Result<ImportedMediaMeta> = withContext(Dispatchers.IO) {
+        runCatching {
+            val resolver = context.contentResolver
+            val mimeType = resolver.getType(uri)
+                ?: inferMimeFromUri(uri)
+                ?: error("Format berkas tidak dikenali.")
+
+            if (allowedPrefixes.none { mimeType.startsWith(it) }) {
+                error("Tipe berkas ($mimeType) tidak didukung untuk modul ini.")
+            }
+
+            val displayName = queryDisplayName(uri) ?: "media_${System.currentTimeMillis()}"
+            val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
+                ?: displayName.substringAfterLast('.', "bin")
+
+            val targetDir = File(assetsRootDir, subFolder).apply { mkdirs() }
+            val destFile = File(targetDir, "${UUID.randomUUID()}.$extension")
+
+            resolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(destFile).use { output ->
+                    input.copyTo(output, bufferSize = 32 * 1024)
+                }
+            } ?: error("Gagal membaca berkas sumber dari perangkat.")
+
+            if (!destFile.exists() || destFile.length() == 0L) {
+                destFile.delete()
+                error("Berkas kosong atau rusak.")
+            }
+
+            val (durationMs, w, h) = extractMediaMetrics(destFile, mimeType)
+
+            ImportedMediaMeta(
+                localPath = destFile.absolutePath,
+                displayName = displayName,
+                mimeType = mimeType,
+                sizeBytes = destFile.length(),
+                durationMs = durationMs,
+                width = w,
+                height = h
+            )
+        }
+    }
+
+    suspend fun saveFileToPublicGallery(
+        sourceFile: File,
+        category: ExportMediaCategory,
+        displayTitle: String
+    ): Result<Uri> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!sourceFile.exists() || sourceFile.length() == 0L) {
+                error("Berkas ekspor tidak ditemukan atau kosong.")
+            }
+
+            val (collection, mime, relDir, ext) = when (category) {
+                ExportMediaCategory.VIDEO_MP4 -> Quad(
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    "video/mp4",
+                    "${Environment.DIRECTORY_MOVIES}/InfoKiniStudio",
+                    "mp4"
+                )
+                ExportMediaCategory.IMAGE_PNG -> Quad(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    "image/png",
+                    "${Environment.DIRECTORY_PICTURES}/InfoKiniStudio",
+                    "png"
+                )
+                ExportMediaCategory.IMAGE_JPG -> Quad(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    "image/jpeg",
+                    "${Environment.DIRECTORY_PICTURES}/InfoKiniStudio",
+                    "jpg"
+                )
+                ExportMediaCategory.AUDIO_WAV -> Quad(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    "audio/wav",
+                    "${Environment.DIRECTORY_MUSIC}/InfoKiniStudio",
+                    "wav"
+                )
+            }
+
+            val cleanName = displayTitle
+                .replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+                .take(48)
+                .ifBlank { "infokini_output" }
+            val fileName = "${cleanName}_${System.currentTimeMillis()}.$ext"
+
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relDir)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+            }
+
+            val resolver = context.contentResolver
+            val uri = resolver.insert(collection, values)
+                ?: error("Gagal membuat entri MediaStore di penyimpanan perangkat.")
+
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    FileInputStream(sourceFile).use { input ->
+                        input.copyTo(out, bufferSize = 32 * 1024)
+                    }
+                } ?: error("Gagal membuka aliran tulis MediaStore.")
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    values.clear()
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                }
+                uri
+            } catch (t: Throwable) {
+                resolver.delete(uri, null, null)
+                throw t
+            }
+        }
+    }
+
+    fun deleteFileSafely(path: String?): Boolean {
+        if (path.isNullOrBlank()) return false
+        val file = File(path)
+        return file.exists() && file.delete()
+    }
+
+    fun deleteProjectDirectory(projectId: String) {
+        val dir = File(projectsRootDir, projectId)
+        if (dir.exists()) dir.deleteRecursively()
+    }
+
+    fun calculateCacheSizeBytes(): Long {
+        return context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }
+
+    fun clearTempCache(): Long {
+        val before = calculateCacheSizeBytes()
+        context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        return before
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) return cursor.getString(idx)
+                }
+            }
+        return uri.lastPathSegment
+    }
+
+    private fun inferMimeFromUri(uri: Uri): String? {
+        val ext = MimeTypeMap.getFileExtensionFromUrl(uri.toString()) ?: return null
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.lowercase())
+    }
+
+    private fun extractMediaMetrics(file: File, mimeType: String): Triple<Long, Int, Int> {
+        if (mimeType.startsWith("image/")) {
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(file.absolutePath, opts)
+            return Triple(0L, opts.outWidth.coerceAtLeast(0), opts.outHeight.coerceAtLeast(0))
+        }
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            Triple(duration, w, h)
+        } catch (_: Exception) {
+            Triple(0L, 0, 0)
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+}
+
+4. Database Lokal Room, TypeConverters, DataStore & Repository
+
+app/src/main/java/news/infokini/studio/data/local/db/Entities.kt
+
+package news.infokini.studio.data.local.db
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+enum class ProjectType {
+    NEWS_VIDEO,
+    TIMELINE_EDIT,
+    PHOTO_POSTER,
+    PRESENTER_RECORDING,
+    SPORTS_BROADCAST,
+    NEWS_SCRIPT
+}
+
+enum class ProjectStatus {
+    DRAFT,
+    IN_REVIEW,
+    APPROVED,
+    EXPORTED
+}
+
+enum class AssetType {
+    VIDEO,
+    PHOTO,
+    AUDIO,
+    LOGO
+}
+
+enum class EditorialStatus {
+    UNVERIFIED,
+    IN_REVIEW,
+    APPROVED,
+    REJECTED
+}
+
+@Entity(tableName = "projects")
+data class ProjectEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val projectType: ProjectType,
+    val status: ProjectStatus,
+    val aspectRatio: String = "16:9",
+    val reporterName: String = "",
+    val location: String = "",
+    val scriptText: String = "",
+    val headline: String = "",
+    val runningText: String = "",
+    val configJson: String = "{}",
+    val thumbnailPath: String? = null,
+    val lastExportPath: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(
+    tableName = "media_assets",
+    foreignKeys = [
+        ForeignKey(
+            entity = ProjectEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["projectId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [Index(value = ["projectId"])]
+)
+data class MediaAssetEntity(
+    @PrimaryKey val id: String,
+    val projectId: String? = null,
+    val name: String,
+    val assetType: AssetType,
+    val localPath: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val durationMs: Long = 0L,
+    val width: Int = 0,
+    val height: Int = 0,
+    val isDefaultBrandLogo: Boolean = false,
+    val createdAt: Long
+)
+
+@Entity(tableName = "news_articles")
+data class NewsArticleEntity(
+    @PrimaryKey val id: String,
+    val sourceName: String,
+    val sourceFeedUrl: String,
+    val sourceLink: String,
+    val category: String,
+    val title: String,
+    val summary: String,
+    val publishedAtText: String,
+    val fetchedAt: Long,
+    val editorialStatus: EditorialStatus = EditorialStatus.UNVERIFIED
+)
+
+@Entity(
+    tableName = "news_drafts",
+    foreignKeys = [
+        ForeignKey(
+            entity = NewsArticleEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["sourceArticleId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [Index(value = ["sourceArticleId"])]
+)
+data class NewsDraftEntity(
+    @PrimaryKey val id: String,
+    val sourceArticleId: String? = null,
+    val sourceReferenceUrl: String,
+    val sourceReferenceName: String,
+    val category: String,
+    val headline: String,
+    val alternativeHeadlinesJson: String = "[]",
+    val presenterScript: String,
+    val socialCaption: String = "",
+    val isUnverifiedSource: Boolean = true,
+    val editorialStatus: EditorialStatus = EditorialStatus.UNVERIFIED,
+    val editorNotes: String = "",
+    val approvedBy: String = "",
+    val approvedAt: Long? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "templates")
+data class TemplateEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val category: String,
+    val aspectRatio: String,
+    val targetType: ProjectType,
+    val primaryColorHex: String,
+    val accentColorHex: String,
+    val badgeLabel: String,
+    val description: String,
+    val isBuiltIn: Boolean = true,
+    val createdAt: Long
+)
+
+@Entity(tableName = "sports_matches")
+data class SportsMatchEntity(
+    @PrimaryKey val id: String,
+    val competitionName: String,
+    val homeTeamName: String,
+    val awayTeamName: String,
+    val homeLogoPath: String? = null,
+    val awayLogoPath: String? = null,
+    val homeScore: Int = 0,
+    val awayScore: Int = 0,
+    val elapsedSeconds: Int = 0,
+    val halfLabel: String = "BABAK 1",
+    val addedMinutes: Int = 0,
+    val homeYellowCards: Int = 0,
+    val awayYellowCards: Int = 0,
+    val homeRedCards: Int = 0,
+    val awayRedCards: Int = 0,
+    val eventsJson: String = "[]",
+    val updatedAt: Long
+)
+
+app/src/main/java/news/infokini/studio/data/local/db/RoomTypeConverters.kt
+
+package news.infokini.studio.data.local.db
+
+import androidx.room.TypeConverter
+
+class RoomTypeConverters {
+    @TypeConverter
+    fun fromProjectType(value: ProjectType): String = value.name
+
+    @TypeConverter
+    fun toProjectType(value: String): ProjectType = ProjectType.valueOf(value)
+
+    @TypeConverter
+    fun fromProjectStatus(value: ProjectStatus): String = value.name
+
+    @TypeConverter
+    fun toProjectStatus(value: String): ProjectStatus = ProjectStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromAssetType(value: AssetType): String = value.name
+
+    @TypeConverter
+    fun toAssetType(value: String): AssetType = AssetType.valueOf(value)
+
+    @TypeConverter
+    fun fromEditorialStatus(value: EditorialStatus): String = value.name
+
+    @TypeConverter
+    fun toEditorialStatus(value: String): EditorialStatus = EditorialStatus.valueOf(value)
+}
+
+app/src/main/java/news/infokini/studio/data/local/db/Daos.kt
+
+package news.infokini.studio.data.local.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ProjectDao {
+    @Query("SELECT * FROM projects ORDER BY updatedAt DESC")
+    fun observeAll(): Flow<List<ProjectEntity>>
+
+    @Query("SELECT * FROM projects WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): ProjectEntity?
+
+    @Query("SELECT * FROM projects WHERE id = :id LIMIT 1")
+    fun observeById(id: String): Flow<ProjectEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(project: ProjectEntity)
+
+    @Update
+    suspend fun update(project: ProjectEntity)
+
+    @Query("DELETE FROM projects WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("SELECT COUNT(*) FROM projects")
+    fun observeCount(): Flow<Int>
+}
+
+@Dao
+interface MediaAssetDao {
+    @Query("SELECT * FROM media_assets ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<MediaAssetEntity>>
+
+    @Query("SELECT * FROM media_assets WHERE assetType = :type ORDER BY createdAt DESC")
+    fun observeByType(type: AssetType): Flow<List<MediaAssetEntity>>
+
+    @Query("SELECT * FROM media_assets WHERE isDefaultBrandLogo = 1 LIMIT 1")
+    fun observeDefaultBrandLogo(): Flow<MediaAssetEntity?>
+
+    @Query("SELECT * FROM media_assets WHERE isDefaultBrandLogo = 1 LIMIT 1")
+    suspend fun getDefaultBrandLogo(): MediaAssetEntity?
+
+    @Query("SELECT * FROM media_assets WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): MediaAssetEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(asset: MediaAssetEntity)
+
+    @Query("UPDATE media_assets SET isDefaultBrandLogo = 0 WHERE assetType = 'LOGO'")
+    suspend fun clearDefaultBrandLogos()
+
+    @Query("UPDATE media_assets SET isDefaultBrandLogo = 1 WHERE id = :id")
+    suspend fun setDefaultBrandLogo(id: String)
+
+    @Query("DELETE FROM media_assets WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
+
+@Dao
+interface NewsDao {
+    @Query("SELECT * FROM news_articles ORDER BY fetchedAt DESC")
+    fun observeArticles(): Flow<List<NewsArticleEntity>>
+
+    @Query("SELECT * FROM news_articles WHERE category = :category ORDER BY fetchedAt DESC")
+    fun observeArticlesByCategory(category: String): Flow<List<NewsArticleEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertArticles(articles: List<NewsArticleEntity>)
+
+    @Query("UPDATE news_articles SET editorialStatus = :status WHERE id = :id")
+    suspend fun updateArticleStatus(id: String, status: EditorialStatus)
+
+    @Query("SELECT * FROM news_drafts ORDER BY updatedAt DESC")
+    fun observeDrafts(): Flow<List<NewsDraftEntity>>
+
+    @Query("SELECT * FROM news_drafts WHERE id = :id LIMIT 1")
+    suspend fun getDraftById(id: String): NewsDraftEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDraft(draft: NewsDraftEntity)
+
+    @Query("DELETE FROM news_drafts WHERE id = :id")
+    suspend fun deleteDraft(id: String)
+}
+
+@Dao
+interface TemplateDao {
+    @Query("SELECT * FROM templates ORDER BY isBuiltIn DESC, createdAt DESC")
+    fun observeAll(): Flow<List<TemplateEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(templates: List<TemplateEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(template: TemplateEntity)
+
+    @Query("DELETE FROM templates WHERE id = :id AND isBuiltIn = 0")
+    suspend fun deleteCustomTemplate(id: String)
+}
+
+@Dao
+interface SportsMatchDao {
+    @Query("SELECT * FROM sports_matches ORDER BY updatedAt DESC")
+    fun observeAll(): Flow<List<SportsMatchEntity>>
+
+    @Query("SELECT * FROM sports_matches WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): SportsMatchEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(match: SportsMatchEntity)
+
+    @Query("DELETE FROM sports_matches WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
+
+app/src/main/java/news/infokini/studio/data/local/db/InfoKiniDatabase.kt
+
+package news.infokini.studio.data.local.db
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+@Database(
+    entities = [
+        ProjectEntity::class,
+        MediaAssetEntity::class,
+        NewsArticleEntity::class,
+        NewsDraftEntity::class,
+        TemplateEntity::class,
+        SportsMatchEntity::class
+    ],
+    version = 1,
+    exportSchema = true
+)
+@TypeConverters(RoomTypeConverters::class)
+abstract class InfoKiniDatabase : RoomDatabase() {
+    abstract fun projectDao(): ProjectDao
+    abstract fun mediaAssetDao(): MediaAssetDao
+    abstract fun newsDao(): NewsDao
+    abstract fun templateDao(): TemplateDao
+    abstract fun sportsMatchDao(): SportsMatchDao
+
+    companion object {
+        fun build(context: Context): InfoKiniDatabase {
+            lateinit var instance: InfoKiniDatabase
+            instance = Room.databaseBuilder(
+                context.applicationContext,
+                InfoKiniDatabase::class.java,
+                "infokini_studio.db"
+            ).addCallback(object : Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    super.onCreate(db)
+                    CoroutineScope(Dispatchers.IO).launch {
+                        seedBroadcastTemplates(instance.templateDao())
+                    }
+                }
+            }).build()
+            return instance
+        }
+
+        private suspend fun seedBroadcastTemplates(dao: TemplateDao) {
+            val now = System.currentTimeMillis()
+            dao.upsertAll(
+                listOf(
+                    TemplateEntity(
+                        id = "tpl_tv_utama_16_9",
+                        name = "Siaran Utama TV 16:9",
+                        category = "Berita TV",
+                        aspectRatio = "16:9",
+                        targetType = ProjectType.NEWS_VIDEO,
+                        primaryColorHex = "#D91E2A",
+                        accentColorHex = "#F59E0B",
+                        badgeLabel = "LAPORAN UTAMA",
+                        description = "Lower third merah-navy, ticker berjalan bawah, jam WIB & watermark infokini.news.",
+                        isBuiltIn = true,
+                        createdAt = now
+                    ),
+                    TemplateEntity(
+                        id = "tpl_breaking_news_16_9",
+                        name = "Breaking News Darurat 16:9",
+                        category = "Breaking News",
+                        aspectRatio = "16:9",
+                        targetType = ProjectType.NEWS_VIDEO,
+                        primaryColorHex = "#B91C1C",
+                        accentColorHex = "#FACC15",
+                        badgeLabel = "BREAKING NEWS",
+                        description = "Kontras tinggi merah menyala dengan banner darurat dan ticker kuning.",
+                        isBuiltIn = true,
+                        createdAt = now
+                    ),
+                    TemplateEntity(
+                        id = "tpl_reels_berita_9_16",
+                        name = "Berita Vertikal Reels/Shorts 9:16",
+                        category = "Media Sosial",
+                        aspectRatio = "9:16",
+                        targetType = ProjectType.TIMELINE_EDIT,
+                        primaryColorHex = "#0EA5E9",
+                        accentColorHex = "#F59E0B",
+                        badgeLabel = "INFOKINI KILAS",
+                        description = "Layout vertikal 1080x1920 optimal untuk berita cepat media sosial.",
+                        isBuiltIn = true,
+                        createdAt = now
+                    ),
+                    TemplateEntity(
+                        id = "tpl_poster_breaking_1_1",
+                        name = "Poster Breaking News 1:1",
+                        category = "Desain Poster",
+                        aspectRatio = "1:1",
+                        targetType = ProjectType.PHOTO_POSTER,
+                        primaryColorHex = "#D91E2A",
+                        accentColorHex = "#FFFFFF",
+                        badgeLabel = "BREAKING NEWS",
+                        description = "Poster feed persegi 1080x1080 dengan header infokini.news.",
+                        isBuiltIn = true,
+                        createdAt = now
+                    ),
+                    TemplateEntity(
+                        id = "tpl_ekonomi_bisnis_16_9",
+                        name = "Laporan Ekonomi & Pasar",
+                        category = "Ekonomi",
+                        aspectRatio = "16:9",
+                        targetType = ProjectType.NEWS_VIDEO,
+                        primaryColorHex = "#0369A1",
+                        accentColorHex = "#10B981",
+                        badgeLabel = "EKONOMI KINI",
+                        description = "Grafis biru korporat dengan aksen hijau untuk liputan ekonomi dan bisnis.",
+                        isBuiltIn = true,
+                        createdAt = now
+                    )
+                )
+            )
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/data/local/prefs/SettingsDataStore.kt
+
+package news.infokini.studio.data.local.prefs
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.studioDataStore by preferencesDataStore(name = "infokini_settings")
+
+data class StudioSettings(
+    val darkMode: Boolean = true,
+    val defaultReporterName: String = "",
+    val defaultLocation: String = "Jakarta",
+    val enableWatermarkByDefault: Boolean = true,
+    val watermarkAlpha: Int = 230,
+    val exportResolution: String = "1080p",
+    val exportBitrateMbps: Int = 8,
+    val backendBaseUrl: String = "http://10.0.2.2:8080",
+    val ttsSpeechRate: Float = 1.0f,
+    val ttsPitch: Float = 1.0f,
+    val ttsVoiceName: String = "",
+    val rtmpServerUrl: String = "",
+    val rtmpStreamKey: String = ""
+)
+
+class SettingsDataStore(private val context: Context) {
+
+    private object Keys {
+        val DARK_MODE = booleanPreferencesKey("dark_mode")
+        val DEFAULT_REPORTER = stringPreferencesKey("default_reporter")
+        val DEFAULT_LOCATION = stringPreferencesKey("default_location")
+        val WATERMARK_ENABLED = booleanPreferencesKey("watermark_enabled")
+        val WATERMARK_ALPHA = intPreferencesKey("watermark_alpha")
+        val EXPORT_RESOLUTION = stringPreferencesKey("export_resolution")
+        val EXPORT_BITRATE_MBPS = intPreferencesKey("export_bitrate_mbps")
+        val BACKEND_BASE_URL = stringPreferencesKey("backend_base_url")
+        val TTS_SPEECH_RATE = floatPreferencesKey("tts_speech_rate")
+        val TTS_PITCH = floatPreferencesKey("tts_pitch")
+        val TTS_VOICE_NAME = stringPreferencesKey("tts_voice_name")
+        val RTMP_SERVER_URL = stringPreferencesKey("rtmp_server_url")
+        val RTMP_STREAM_KEY = stringPreferencesKey("rtmp_stream_key")
+    }
+
+    val settingsFlow: Flow<StudioSettings> = context.studioDataStore.data.map { prefs ->
+        StudioSettings(
+            darkMode = prefs[Keys.DARK_MODE] ?: true,
+            defaultReporterName = prefs[Keys.DEFAULT_REPORTER] ?: "",
+            defaultLocation = prefs[Keys.DEFAULT_LOCATION] ?: "Jakarta",
+            enableWatermarkByDefault = prefs[Keys.WATERMARK_ENABLED] ?: true,
+            watermarkAlpha = prefs[Keys.WATERMARK_ALPHA] ?: 230,
+            exportResolution = prefs[Keys.EXPORT_RESOLUTION] ?: "1080p",
+            exportBitrateMbps = prefs[Keys.EXPORT_BITRATE_MBPS] ?: 8,
+            backendBaseUrl = prefs[Keys.BACKEND_BASE_URL] ?: "http://10.0.2.2:8080",
+            ttsSpeechRate = prefs[Keys.TTS_SPEECH_RATE] ?: 1.0f,
+            ttsPitch = prefs[Keys.TTS_PITCH] ?: 1.0f,
+            ttsVoiceName = prefs[Keys.TTS_VOICE_NAME] ?: "",
+            rtmpServerUrl = prefs[Keys.RTMP_SERVER_URL] ?: "",
+            rtmpStreamKey = prefs[Keys.RTMP_STREAM_KEY] ?: ""
+        )
+    }
+
+    suspend fun updateSettings(transform: (StudioSettings) -> StudioSettings) {
+        context.studioDataStore.edit { prefs ->
+            val current = StudioSettings(
+                darkMode = prefs[Keys.DARK_MODE] ?: true,
+                defaultReporterName = prefs[Keys.DEFAULT_REPORTER] ?: "",
+                defaultLocation = prefs[Keys.DEFAULT_LOCATION] ?: "Jakarta",
+                enableWatermarkByDefault = prefs[Keys.WATERMARK_ENABLED] ?: true,
+                watermarkAlpha = prefs[Keys.WATERMARK_ALPHA] ?: 230,
+                exportResolution = prefs[Keys.EXPORT_RESOLUTION] ?: "1080p",
+                exportBitrateMbps = prefs[Keys.EXPORT_BITRATE_MBPS] ?: 8,
+                backendBaseUrl = prefs[Keys.BACKEND_BASE_URL] ?: "http://10.0.2.2:8080",
+                ttsSpeechRate = prefs[Keys.TTS_SPEECH_RATE] ?: 1.0f,
+                ttsPitch = prefs[Keys.TTS_PITCH] ?: 1.0f,
+                ttsVoiceName = prefs[Keys.TTS_VOICE_NAME] ?: "",
+                rtmpServerUrl = prefs[Keys.RTMP_SERVER_URL] ?: "",
+                rtmpStreamKey = prefs[Keys.RTMP_STREAM_KEY] ?: ""
+            )
+            val updated = transform(current)
+            prefs[Keys.DARK_MODE] = updated.darkMode
+            prefs[Keys.DEFAULT_REPORTER] = updated.defaultReporterName
+            prefs[Keys.DEFAULT_LOCATION] = updated.defaultLocation
+            prefs[Keys.WATERMARK_ENABLED] = updated.enableWatermarkByDefault
+            prefs[Keys.WATERMARK_ALPHA] = updated.watermarkAlpha
+            prefs[Keys.EXPORT_RESOLUTION] = updated.exportResolution
+            prefs[Keys.EXPORT_BITRATE_MBPS] = updated.exportBitrateMbps
+            prefs[Keys.BACKEND_BASE_URL] = updated.backendBaseUrl
+            prefs[Keys.TTS_SPEECH_RATE] = updated.ttsSpeechRate
+            prefs[Keys.TTS_PITCH] = updated.ttsPitch
+            prefs[Keys.TTS_VOICE_NAME] = updated.ttsVoiceName
+            prefs[Keys.RTMP_SERVER_URL] = updated.rtmpServerUrl
+            prefs[Keys.RTMP_STREAM_KEY] = updated.rtmpStreamKey
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/data/repository/ProjectRepository.kt
+
+package news.infokini.studio.data.repository
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import news.infokini.studio.core.storage.MediaStorageManager
+import news.infokini.studio.data.local.db.ProjectDao
+import news.infokini.studio.data.local.db.ProjectEntity
+import news.infokini.studio.data.local.db.ProjectStatus
+import news.infokini.studio.data.local.db.ProjectType
+import java.io.File
+import java.util.UUID
+
+class ProjectRepository(
+    private val projectDao: ProjectDao,
+    private val storageManager: MediaStorageManager
+) {
+    fun observeAllProjects(): Flow<List<ProjectEntity>> = projectDao.observeAll()
+
+    fun observeProjectCount(): Flow<Int> = projectDao.observeCount()
+
+    fun observeProject(id: String): Flow<ProjectEntity?> = projectDao.observeById(id)
+
+    suspend fun getProject(id: String): ProjectEntity? = projectDao.getById(id)
+
+    suspend fun createProject(
+        title: String,
+        type: ProjectType,
+        aspectRatio: String = "16:9",
+        reporterName: String = "",
+        location: String = "",
+        headline: String = "",
+        runningText: String = "",
+        scriptText: String = "",
+        configJson: String = "{}"
+    ): ProjectEntity = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val id = "proj_${UUID.randomUUID()}"
+        storageManager.getProjectDir(id)
+        val entity = ProjectEntity(
+            id = id,
+            title = title.trim().ifBlank { "Proyek Tanpa Judul" },
+            projectType = type,
+            status = ProjectStatus.DRAFT,
+            aspectRatio = aspectRatio,
+            reporterName = reporterName,
+            location = location,
+            scriptText = scriptText,
+            headline = headline,
+            runningText = runningText,
+            configJson = configJson,
+            createdAt = now,
+            updatedAt = now
+        )
+        projectDao.upsert(entity)
+        entity
+    }
+
+    suspend fun saveProject(project: ProjectEntity) {
+        projectDao.upsert(project.copy(updatedAt = System.currentTimeMillis()))
+    }
+
+    suspend fun duplicateProject(sourceId: String): ProjectEntity? = withContext(Dispatchers.IO) {
+        val src = projectDao.getById(sourceId) ?: return@withContext null
+        val now = System.currentTimeMillis()
+        val newId = "proj_${UUID.randomUUID()}"
+        val srcDir = storageManager.getProjectDir(src.id)
+        val dstDir = storageManager.getProjectDir(newId)
+        if (srcDir.exists()) {
+            srcDir.copyRecursively(dstDir, overwrite = true)
+        }
+        val copy = src.copy(
+            id = newId,
+            title = "${src.title} (Salinan)",
+            status = ProjectStatus.DRAFT,
+            lastExportPath = null,
+            createdAt = now,
+            updatedAt = now
+        )
+        projectDao.upsert(copy)
+        copy
+    }
+
+    suspend fun deleteProject(projectId: String) = withContext(Dispatchers.IO) {
+        projectDao.deleteById(projectId)
+        storageManager.deleteProjectDirectory(projectId)
+    }
+
+    suspend fun exportProjectManifestBundle(projectId: String): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            val project = projectDao.getById(projectId)
+                ?: error("Proyek tidak ditemukan.")
+            val outFile = storageManager.createExportOutputFile(
+                prefix = "paket_proyek_${project.title}",
+                extension = "json"
+            )
+            val payload = """
+                {
+                  "brand": "infokini.news",
+                  "id": "${project.id}",
+                  "title": ${org.json.JSONObject.quote(project.title)},
+                  "type": "${project.projectType.name}",
+                  "status": "${project.status.name}",
+                  "aspectRatio": "${project.aspectRatio}",
+                  "reporterName": ${org.json.JSONObject.quote(project.reporterName)},
+                  "location": ${org.json.JSONObject.quote(project.location)},
+                  "headline": ${org.json.JSONObject.quote(project.headline)},
+                  "runningText": ${org.json.JSONObject.quote(project.runningText)},
+                  "scriptText": ${org.json.JSONObject.quote(project.scriptText)},
+                  "configJson": ${project.configJson.ifBlank { "{}" }},
+                  "exportedAt": ${System.currentTimeMillis()}
+                }
+            """.trimIndent()
+            outFile.writeText(payload, Charsets.UTF_8)
+            outFile
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/data/repository/MediaAssetRepository.kt
+
+package news.infokini.studio.data.repository
+
+import android.net.Uri
+import kotlinx.coroutines.flow.Flow
+import news.infokini.studio.core.storage.MediaStorageManager
+import news.infokini.studio.data.local.db.AssetType
+import news.infokini.studio.data.local.db.MediaAssetDao
+import news.infokini.studio.data.local.db.MediaAssetEntity
+import java.util.UUID
+
+class MediaAssetRepository(
+    private val dao: MediaAssetDao,
+    private val storageManager: MediaStorageManager
+) {
+    fun observeAllAssets(): Flow<List<MediaAssetEntity>> = dao.observeAll()
+
+    fun observeAssetsByType(type: AssetType): Flow<List<MediaAssetEntity>> = dao.observeByType(type)
+
+    fun observeDefaultBrandLogo(): Flow<MediaAssetEntity?> = dao.observeDefaultBrandLogo()
+
+    suspend fun getDefaultBrandLogoPath(): String? = dao.getDefaultBrandLogo()?.localPath
+
+    suspend fun importAssetFromUri(
+        uri: Uri,
+        forcedType: AssetType? = null,
+        projectId: String? = null
+    ): Result<MediaAssetEntity> {
+        val prefixes = when (forcedType) {
+            AssetType.VIDEO -> setOf("video/")
+            AssetType.PHOTO, AssetType.LOGO -> setOf("image/")
+            AssetType.AUDIO -> setOf("audio/")
+            null -> setOf("video/", "image/", "audio/")
+        }
+        val imported = storageManager.importUriToAppAssets(
+            uri = uri,
+            subFolder = forcedType?.name?.lowercase() ?: "mixed",
+            allowedPrefixes = prefixes
+        )
+        return imported.map { meta ->
+            val resolvedType = forcedType ?: when {
+                meta.mimeType.startsWith("video/") -> AssetType.VIDEO
+                meta.mimeType.startsWith("audio/") -> AssetType.AUDIO
+                else -> AssetType.PHOTO
+            }
+            val entity = MediaAssetEntity(
+                id = "asset_${UUID.randomUUID()}",
+                projectId = projectId,
+                name = meta.displayName,
+                assetType = resolvedType,
+                localPath = meta.localPath,
+                mimeType = meta.mimeType,
+                sizeBytes = meta.sizeBytes,
+                durationMs = meta.durationMs,
+                width = meta.width,
+                height = meta.height,
+                isDefaultBrandLogo = false,
+                createdAt = System.currentTimeMillis()
+            )
+            dao.upsert(entity)
+            entity
+        }
+    }
+
+    suspend fun registerGeneratedAsset(
+        name: String,
+        assetType: AssetType,
+        localPath: String,
+        mimeType: String,
+        sizeBytes: Long,
+        durationMs: Long = 0L,
+        width: Int = 0,
+        height: Int = 0,
+        projectId: String? = null
+    ): MediaAssetEntity {
+        val entity = MediaAssetEntity(
+            id = "asset_${UUID.randomUUID()}",
+            projectId = projectId,
+            name = name,
+            assetType = assetType,
+            localPath = localPath,
+            mimeType = mimeType,
+            sizeBytes = sizeBytes,
+            durationMs = durationMs,
+            width = width,
+            height = height,
+            isDefaultBrandLogo = false,
+            createdAt = System.currentTimeMillis()
+        )
+        dao.upsert(entity)
+        return entity
+    }
+
+    suspend fun setDefaultLogo(assetId: String) {
+        dao.clearDefaultBrandLogos()
+        dao.setDefaultBrandLogo(assetId)
+    }
+
+    suspend fun clearCustomDefaultLogo() {
+        dao.clearDefaultBrandLogos()
+    }
+
+    suspend fun deleteAsset(assetId: String) {
+        val existing = dao.getById(assetId)
+        dao.deleteById(assetId)
+        storageManager.deleteFileSafely(existing?.localPath)
+    }
+}
+
+5. Application, DI Container & Navigasi
+
+app/src/main/java/news/infokini/studio/di/AppContainer.kt
+
+package news.infokini.studio.di
+
+import android.content.Context
+import news.infokini.studio.core.storage.MediaStorageManager
+import news.infokini.studio.data.local.db.InfoKiniDatabase
+import news.infokini.studio.data.local.prefs.SettingsDataStore
+import news.infokini.studio.data.repository.MediaAssetRepository
+import news.infokini.studio.data.repository.ProjectRepository
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+class AppContainer(context: Context) {
+    val appContext: Context = context.applicationContext
+
+    val database: InfoKiniDatabase by lazy {
+        InfoKiniDatabase.build(appContext)
+    }
+
+    val settingsDataStore: SettingsDataStore by lazy {
+        SettingsDataStore(appContext)
+    }
+
+    val mediaStorageManager: MediaStorageManager by lazy {
+        MediaStorageManager(appContext)
+    }
+
+    val projectRepository: ProjectRepository by lazy {
+        ProjectRepository(
+            projectDao = database.projectDao(),
+            storageManager = mediaStorageManager
+        )
+    }
+
+    val mediaAssetRepository: MediaAssetRepository by lazy {
+        MediaAssetRepository(
+            dao = database.mediaAssetDao(),
+            storageManager = mediaStorageManager
+        )
+    }
+
+    val okHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+}
+
+app/src/main/java/news/infokini/studio/InfoKiniApp.kt
+
+package news.infokini.studio
+
+import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import news.infokini.studio.di.AppContainer
+
+class InfoKiniApp : Application() {
+
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        createNotificationChannels()
+    }
+
+    private fun createNotificationChannels() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val exportChannel = NotificationChannel(
+            CHANNEL_EXPORT,
+            "Ekspor Video & Media InfoKini",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Progres pemrosesan dan ekspor produksi berita."
+        }
+        val liveChannel = NotificationChannel(
+            CHANNEL_LIVE,
+            "Siaran Langsung InfoKini",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Status koneksi siaran langsung RTMP."
+        }
+        manager.createNotificationChannel(exportChannel)
+        manager.createNotificationChannel(liveChannel)
+    }
+
+    companion object {
+        const val CHANNEL_EXPORT = "infokini_export"
+        const val CHANNEL_LIVE = "infokini_live"
+    }
+}
+
+app/src/main/java/news/infokini/studio/navigation/StudioRoute.kt
+
+package news.infokini.studio.navigation
+
+import kotlinx.serialization.Serializable
+
+sealed interface StudioRoute {
+    @Serializable data object Dashboard : StudioRoute
+    @Serializable data object Projects : StudioRoute
+    @Serializable data class VideoStudio(val projectId: String? = null) : StudioRoute
+    @Serializable data class VideoEditor(val projectId: String? = null) : StudioRoute
+    @Serializable data class PhotoEditor(val projectId: String? = null) : StudioRoute
+    @Serializable data object NewsStudio : StudioRoute
+    @Serializable data class NewsScripts(val draftId: String? = null) : StudioRoute
+    @Serializable data object VoiceNarration : StudioRoute
+    @Serializable data object Presenter : StudioRoute
+    @Serializable data object SportsGraphics : StudioRoute
+    @Serializable data object LiveStreaming : StudioRoute
+    @Serializable data object Templates : StudioRoute
+    @Serializable data object MediaAssets : StudioRoute
+    @Serializable data object Settings : StudioRoute
+}
+
+6. UI Screens Tahap 2 & 3 (Dashboard, Manajemen Proyek, Media & Aset, Template, Pengaturan)
+
+app/src/main/java/news/infokini/studio/ui/components/StudioCommonUi.kt
+
+package news.infokini.studio.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import news.infokini.studio.core.ui.theme.BroadcastColors
+
+@Composable
+fun InfoKiniBrandPill(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(BroadcastColors.StudioCardElevated)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(BroadcastColors.BroadcastRed)
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = "INFO",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                fontWeight = FontWeight.Black
+            )
+        }
+        Text(
+            text = "KINI",
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(modifier = Modifier.width(2.dp))
+        Text(
+            text = ".news",
+            style = MaterialTheme.typography.labelMedium,
+            color = BroadcastColors.LiveAmber,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StudioTopBar(
+    title: String,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {}
+) {
+    TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = BroadcastColors.StudioSurface,
+            titleContentColor = BroadcastColors.TextPrimary
+        ),
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = BroadcastColors.TextPrimary
+                    )
+                }
+            }
+        },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack == null) {
+                    InfoKiniBrandPill()
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
+                androidx.compose.foundation.layout.Column {
+                    Text(text = title, style = MaterialTheme.typography.titleLarge)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BroadcastColors.TextSecondary
+                        )
+                    }
+                }
+            }
+        },
+        actions = { actions() }
+    )
+}
+
+app/src/main/java/news/infokini/studio/ui/dashboard/DashboardScreen.kt
+
+package news.infokini.studio.ui.dashboard
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Article
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FolderCopy
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MovieEdit
+import androidx.compose.material.icons.filled.PermMedia
+import androidx.compose.material.icons.filled.PhotoFilter
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.VideoCameraFront
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import news.infokini.studio.core.ui.theme.BroadcastColors
+import news.infokini.studio.data.local.db.ProjectEntity
+import news.infokini.studio.data.local.db.ProjectType
+import news.infokini.studio.data.repository.MediaAssetRepository
+import news.infokini.studio.data.repository.ProjectRepository
+import news.infokini.studio.navigation.StudioRoute
+import news.infokini.studio.ui.components.StudioTopBar
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class DashboardMenuItem(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val accent: Color,
+    val route: StudioRoute
+)
+
+@Composable
+fun DashboardScreen(
+    projectRepository: ProjectRepository,
+    mediaAssetRepository: MediaAssetRepository,
+    onNavigate: (StudioRoute) -> Unit
+) {
+    val projects by projectRepository.observeAllProjects().collectAsStateWithLifecycle(initialValue = emptyList())
+    val assets by mediaAssetRepository.observeAllAssets().collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val menuItems = listOf(
+        DashboardMenuItem("beranda", "Beranda", "Ringkasan redaksi", Icons.Default.Dashboard, BroadcastColors.BroadcastRed, StudioRoute.Dashboard),
+        DashboardMenuItem("proyek", "Manajemen Proyek", "${projects.size} proyek tersimpan", Icons.Default.FolderCopy, BroadcastColors.EditorialCyan, StudioRoute.Projects),
+        DashboardMenuItem("studio_video", "Studio Video", "Produksi siaran TV", Icons.Default.LiveTv, BroadcastColors.BroadcastRed, StudioRoute.VideoStudio()),
+        DashboardMenuItem("editor_video", "Editor Video", "Timeline & ekspor MP4", Icons.Default.MovieEdit, Color(0xFF8B5CF6), StudioRoute.VideoEditor()),
+        DashboardMenuItem("editor_foto", "Editor Foto", "Poster & Breaking News", Icons.Default.PhotoFilter, BroadcastColors.LiveAmber, StudioRoute.PhotoEditor()),
+        DashboardMenuItem("studio_berita", "Studio Berita", "RSS & draf redaksi AI", Icons.Default.Article, BroadcastColors.VerifiedEmerald, StudioRoute.NewsStudio),
+        DashboardMenuItem("naskah_berita", "Naskah Berita", "Persetujuan redaktur", Icons.Default.Description, Color(0xFF38BDF8), StudioRoute.NewsScripts()),
+        DashboardMenuItem("narasi_suara", "Narasi Suara", "TTS Bahasa Indonesia", Icons.Default.RecordVoiceOver, Color(0xFFEC4899), StudioRoute.VoiceNarration),
+        DashboardMenuItem("presenter", "Presenter", "Teleprompter & kamera", Icons.Default.VideoCameraFront, Color(0xFFF97316), StudioRoute.Presenter),
+        DashboardMenuItem("olahraga", "Grafis Olahraga", "Skor & overlay bola", Icons.Default.SportsSoccer, BroadcastColors.VerifiedEmerald, StudioRoute.SportsGraphics),
+        DashboardMenuItem("live", "Siaran Langsung", "RTMP YouTube/FB/TikTok", Icons.Default.CameraAlt, BroadcastColors.BroadcastRed, StudioRoute.LiveStreaming),
+        DashboardMenuItem("template", "Template", "Preset tata letak TV", Icons.Default.Style, Color(0xFF6366F1), StudioRoute.Templates),
+        DashboardMenuItem("media", "Media & Aset", "${assets.size} berkas media", Icons.Default.PermMedia, Color(0xFF14B8A6), StudioRoute.MediaAssets),
+        DashboardMenuItem("pengaturan", "Pengaturan", "Konfigurasi & server", Icons.Default.Settings, BroadcastColors.TextSecondary, StudioRoute.Settings)
+    )
+
+    Scaffold(
+        containerColor = BroadcastColors.DeepNavy,
+        topBar = {
+            StudioTopBar(
+                title = "News Studio",
+                subtitle = "infokini.news • Ruang Produksi Terpadu"
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                BroadcastHeroHeader(
+                    projectCount = projects.size,
+                    assetCount = assets.size,
+                    onQuickVideo = { onNavigate(StudioRoute.VideoStudio()) },
+                    onQuickLive = { onNavigate(StudioRoute.LiveStreaming) }
+                )
+            }
+
+            if (projects.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Proyek Terakhir",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BroadcastColors.TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(projects.take(6), key = { it.id }) { proj ->
+                            RecentProjectCard(
+                                project = proj,
+                                onClick = {
+                                    when (proj.projectType) {
+                                        ProjectType.NEWS_VIDEO -> onNavigate(StudioRoute.VideoStudio(proj.id))
+                                        ProjectType.TIMELINE_EDIT -> onNavigate(StudioRoute.VideoEditor(proj.id))
+                                        ProjectType.PHOTO_POSTER -> onNavigate(StudioRoute.PhotoEditor(proj.id))
+                                        else -> onNavigate(StudioRoute.Projects)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text(
+                    text = "Seluruh Modul Produksi (14 Menu)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BroadcastColors.TextPrimary
+                )
+            }
+
+            item {
+                val rows = menuItems.chunked(2)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rows.forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            pair.forEach { item ->
+                                MenuTileCard(
+                                    item = item,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onNavigate(item.route) }
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BroadcastHeroHeader(
+    projectCount: Int,
+    assetCount: Int,
+    onQuickVideo: () -> Unit,
+    onQuickLive: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "MEJA PRODUKSI INFOKINI.NEWS",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BroadcastColors.LiveAmber
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Siap Mengolah Berita, Video & Siaran",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = BroadcastColors.TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "$projectCount proyek aktif • $assetCount aset tersimpan di perangkat",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BroadcastColors.TextSecondary
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    color = BroadcastColors.BroadcastRed,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onQuickVideo)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.LiveTv, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Produksi Video", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Surface(
+                    color = BroadcastColors.StudioCardElevated,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onQuickLive)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.CameraAlt, contentDescription = null, tint = BroadcastColors.LiveAmber, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Siaran RTMP", color = BroadcastColors.TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentProjectCard(
+    project: ProjectEntity,
+    onClick: () -> Unit
+) {
+    val dateFmt = SimpleDateFormat("dd MMM HH:mm", Locale("id", "ID"))
+    Card(
+        modifier = Modifier
+            .width(210.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = project.projectType.name.replace('_', ' '),
+                style = MaterialTheme.typography.labelMedium,
+                color = BroadcastColors.EditorialCyan
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = project.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = BroadcastColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "${project.aspectRatio} • ${dateFmt.format(Date(project.updatedAt))}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = BroadcastColors.TextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuTileCard(
+    item: DashboardMenuItem,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(item.accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = item.icon,
+                    contentDescription = item.title,
+                    tint = item.accent,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BroadcastColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = item.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BroadcastColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/ui/projects/ProjectsScreen.kt
+
+package news.infokini.studio.ui.projects
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import news.infokini.studio.core.ui.theme.BroadcastColors
+import news.infokini.studio.data.local.db.ProjectEntity
+import news.infokini.studio.data.local.db.ProjectType
+import news.infokini.studio.data.repository.ProjectRepository
+import news.infokini.studio.navigation.StudioRoute
+import news.infokini.studio.ui.components.StudioTopBar
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun ProjectsScreen(
+    projectRepository: ProjectRepository,
+    defaultReporter: String,
+    defaultLocation: String,
+    onBack: () -> Unit,
+    onOpenProject: (StudioRoute) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val projects by projectRepository.observeAllProjects().collectAsStateWithLifecycle(initialValue = emptyList())
+
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var editingProject by remember { mutableStateOf<ProjectEntity?>(null) }
+    var deletingProject by remember { mutableStateOf<ProjectEntity?>(null) }
+
+    Scaffold(
+        containerColor = BroadcastColors.DeepNavy,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            StudioTopBar(
+                title = "Manajemen Proyek",
+                subtitle = "Simpan, buka kembali, gandakan & ekspor",
+                onBack = onBack
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showCreateDialog = true },
+                containerColor = BroadcastColors.BroadcastRed,
+                contentColor = androidx.compose.ui.graphics.Color.White
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Proyek Baru")
+            }
+        }
+    ) { padding ->
+        if (projects.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Belum Ada Proyek Produksi",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = BroadcastColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Tekan tombol + untuk membuat proyek berita video, timeline, atau poster baru.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BroadcastColors.TextSecondary
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(projects, key = { it.id }) { proj ->
+                    ProjectItemCard(
+                        project = proj,
+                        onOpen = {
+                            val target = when (proj.projectType) {
+                                ProjectType.NEWS_VIDEO -> StudioRoute.VideoStudio(proj.id)
+                                ProjectType.TIMELINE_EDIT -> StudioRoute.VideoEditor(proj.id)
+                                ProjectType.PHOTO_POSTER -> StudioRoute.PhotoEditor(proj.id)
+                                ProjectType.PRESENTER_RECORDING -> StudioRoute.Presenter
+                                ProjectType.SPORTS_BROADCAST -> StudioRoute.SportsGraphics
+                                ProjectType.NEWS_SCRIPT -> StudioRoute.NewsScripts()
+                            }
+                            onOpenProject(target)
+                        },
+                        onEdit = { editingProject = proj },
+                        onDuplicate = {
+                            scope.launch {
+                                val copied = projectRepository.duplicateProject(proj.id)
+                                snackbarHostState.showSnackbar(
+                                    if (copied != null) "Proyek digandakan: ${copied.title}"
+                                    else "Gagal menggandakan proyek."
+                                )
+                            }
+                        },
+                        onExport = {
+                            scope.launch {
+                                val res = projectRepository.exportProjectManifestBundle(proj.id)
+                                res.onSuccess { file ->
+                                    val uri = FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        file
+                                    )
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/json"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Ekspor Paket Proyek"))
+                                }.onFailure { err ->
+                                    snackbarHostState.showSnackbar("Gagal ekspor: ${err.message}")
+                                }
+                            }
+                        },
+                        onDelete = { deletingProject = proj }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showCreateDialog) {
+        ProjectFormDialog(
+            titleLabel = "Buat Proyek Baru",
+            initialTitle = "",
+            initialType = ProjectType.NEWS_VIDEO,
+            initialAspectRatio = "16:9",
+            initialReporter = defaultReporter,
+            initialLocation = defaultLocation,
+            onDismiss = { showCreateDialog = false },
+            onConfirm = { title, type, ratio, reporter, loc ->
+                scope.launch {
+                    val created = projectRepository.createProject(
+                        title = title,
+                        type = type,
+                        aspectRatio = ratio,
+                        reporterName = reporter,
+                        location = loc
+                    )
+                    showCreateDialog = false
+                    snackbarHostState.showSnackbar("Proyek \"${created.title}\" dibuat.")
+                }
+            }
+        )
+    }
+
+    editingProject?.let { proj ->
+        ProjectFormDialog(
+            titleLabel = "Edit Detail Proyek",
+            initialTitle = proj.title,
+            initialType = proj.projectType,
+            initialAspectRatio = proj.aspectRatio,
+            initialReporter = proj.reporterName,
+            initialLocation = proj.location,
+            onDismiss = { editingProject = null },
+            onConfirm = { title, type, ratio, reporter, loc ->
+                scope.launch {
+                    projectRepository.saveProject(
+                        proj.copy(
+                            title = title,
+                            projectType = type,
+                            aspectRatio = ratio,
+                            reporterName = reporter,
+                            location = loc
+                        )
+                    )
+                    editingProject = null
+                    snackbarHostState.showSnackbar("Perubahan proyek disimpan.")
+                }
+            }
+        )
+    }
+
+    deletingProject?.let { proj ->
+        AlertDialog(
+            onDismissRequest = { deletingProject = null },
+            title = { Text("Hapus Proyek?") },
+            text = { Text("Proyek \"${proj.title}\" dan berkas lokalnya akan dihapus permanen.") },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = BroadcastColors.BroadcastRed),
+                    onClick = {
+                        scope.launch {
+                            projectRepository.deleteProject(proj.id)
+                            deletingProject = null
+                            snackbarHostState.showSnackbar("Proyek dihapus.")
+                        }
+                    }
+                ) {
+                    Text("Hapus")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingProject = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ProjectItemCard(
+    project: ProjectEntity,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+    onDuplicate: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val fmt = SimpleDateFormat("dd MMM yyyy HH:mm", Locale("id", "ID"))
+    Card(
+        colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${project.projectType.name.replace('_', ' ')} • ${project.aspectRatio}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BroadcastColors.EditorialCyan
+                )
+                Text(
+                    text = project.status.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BroadcastColors.LiveAmber
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = project.title,
+                style = MaterialTheme.typography.titleLarge,
+                color = BroadcastColors.TextPrimary
+            )
+            if (project.reporterName.isNotBlank() || project.location.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = listOf(project.reporterName, project.location).filter { it.isNotBlank() }.joinToString(" • "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BroadcastColors.TextSecondary
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Diperbarui: ${fmt.format(Date(project.updatedAt))}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = BroadcastColors.TextSecondary
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = onOpen,
+                    colors = ButtonDefaults.buttonColors(containerColor = BroadcastColors.BroadcastRed)
+                ) {
+                    Icon(Icons.Default.OpenInNew, contentDescription = null)
+                    Spacer(modifier = Modifier.padding(3.dp))
+                    Text("Buka")
+                }
+                Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit", tint = BroadcastColors.TextPrimary)
+                    }
+                    IconButton(onClick = onDuplicate) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Gandakan", tint = BroadcastColors.EditorialCyan)
+                    }
+                    IconButton(onClick = onExport) {
+                        Icon(Icons.Default.Share, contentDescription = "Ekspor", tint = BroadcastColors.VerifiedEmerald)
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = BroadcastColors.BroadcastRed)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProjectFormDialog(
+    titleLabel: String,
+    initialTitle: String,
+    initialType: ProjectType,
+    initialAspectRatio: String,
+    initialReporter: String,
+    initialLocation: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String, ProjectType, String, String, String) -> Unit
+) {
+    var title by remember { mutableStateOf(initialTitle) }
+    var selectedType by remember { mutableStateOf(initialType) }
+    var selectedRatio by remember { mutableStateOf(initialAspectRatio) }
+    var reporter by remember { mutableStateOf(initialReporter) }
+    var location by remember { mutableStateOf(initialLocation) }
+    var typeMenuOpen by remember { mutableStateOf(false) }
+    var ratioMenuOpen by remember { mutableStateOf(false) }
+
+    val ratios = listOf("16:9", "9:16", "1:1")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(titleLabel) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Judul Proyek Berita") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ExposedDropdownMenuBox(
+                    expanded = typeMenuOpen,
+                    onExpandedChange = { typeMenuOpen = !typeMenuOpen }
+                ) {
+                    OutlinedTextField(
+                        value = selectedType.name.replace('_', ' '),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Jenis Studio") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeMenuOpen) },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = typeMenuOpen,
+                        onDismissRequest = { typeMenuOpen = false }
+                    ) {
+                        ProjectType.entries.forEach { t ->
+                            DropdownMenuItem(
+                                text = { Text(t.name.replace('_', ' ')) },
+                                onClick = {
+                                    selectedType = t
+                                    typeMenuOpen = false
+                                }
+                            )
+                        }
+                    }
+                }
+                ExposedDropdownMenuBox(
+                    expanded = ratioMenuOpen,
+                    onExpandedChange = { ratioMenuOpen = !ratioMenuOpen }
+                ) {
+                    OutlinedTextField(
+                        value = selectedRatio,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Rasio Layar") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = ratioMenuOpen) },
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = ratioMenuOpen,
+                        onDismissRequest = { ratioMenuOpen = false }
+                    ) {
+                        ratios.forEach { r ->
+                            DropdownMenuItem(
+                                text = { Text(r) },
+                                onClick = {
+                                    selectedRatio = r
+                                    ratioMenuOpen = false
+                                }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = reporter,
+                    onValueChange = { reporter = it },
+                    label = { Text("Nama Reporter") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it },
+                    label = { Text("Lokasi Liputan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (title.isNotBlank()) {
+                        onConfirm(title, selectedType, selectedRatio, reporter, location)
+                    }
+                },
+                enabled = title.isNotBlank()
+            ) {
+                Text("Simpan")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    )
+}
+
+app/src/main/java/news/infokini/studio/ui/media/MediaAssetsScreen.kt
+
+package news.infokini.studio.ui.media
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
+import news.infokini.studio.core.ui.theme.BroadcastColors
+import news.infokini.studio.data.local.db.AssetType
+import news.infokini.studio.data.local.db.MediaAssetEntity
+import news.infokini.studio.data.repository.MediaAssetRepository
+import news.infokini.studio.ui.components.StudioTopBar
+import java.io.File
+
+@Composable
+fun MediaAssetsScreen(
+    mediaAssetRepository: MediaAssetRepository,
+    onBack: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val allAssets by mediaAssetRepository.observeAllAssets().collectAsStateWithLifecycle(initialValue = emptyList())
+    var selectedFilter by remember { mutableStateOf<AssetType?>(null) }
+    var pendingImportType by remember { mutableStateOf<AssetType>(AssetType.VIDEO) }
+
+    val mediaPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = mediaAssetRepository.importAssetFromUri(uri, forcedType = pendingImportType)
+                res.onSuccess {
+                    snackbarHostState.showSnackbar("Aset diimpor: ${it.name}")
+                }.onFailure { err ->
+                    snackbarHostState.showSnackbar("Gagal impor: ${err.message}")
+                }
+            }
+        }
+    }
+
+    val filtered = remember(allAssets, selectedFilter) {
+        if (selectedFilter == null) allAssets else allAssets.filter { it.assetType == selectedFilter }
+    }
+
+    Scaffold(
+        containerColor = BroadcastColors.DeepNavy,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            StudioTopBar(
+                title = "Media & Aset",
+                subtitle = "Video, foto, audio narasi & logo infokini.news",
+                onBack = onBack
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    Button(
+                        onClick = {
+                            pendingImportType = AssetType.VIDEO
+                            mediaPicker.launch(arrayOf("video/*"))
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = BroadcastColors.BroadcastRed)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Impor Video")
+                    }
+                }
+                item {
+                    Button(
+                        onClick = {
+                            pendingImportType = AssetType.PHOTO
+                            mediaPicker.launch(arrayOf("image/*"))
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = BroadcastColors.StudioCardElevated)
+                    ) {
+                        Text("Impor Foto")
+                    }
+                }
+                item {
+                    Button(
+                        onClick = {
+                            pendingImportType = AssetType.AUDIO
+                            mediaPicker.launch(arrayOf("audio/*"))
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = BroadcastColors.StudioCardElevated)
+                    ) {
+                        Text("Impor Audio")
+                    }
+                }
+                item {
+                    Button(
+                        onClick = {
+                            pendingImportType = AssetType.LOGO
+                            mediaPicker.launch(arrayOf("image/*"))
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = BroadcastColors.StudioCardElevated)
+                    ) {
+                        Text("Impor Logo PNG")
+                    }
+                }
+            }
+
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    FilterChip(
+                        selected = selectedFilter == null,
+                        onClick = { selectedFilter = null },
+                        label = { Text("Semua (${allAssets.size})") }
+                    )
+                }
+                AssetType.entries.forEach { t ->
+                    val count = allAssets.count { it.assetType == t }
+                    item {
+                        FilterChip(
+                            selected = selectedFilter == t,
+                            onClick = { selectedFilter = t },
+                            label = { Text("${t.name} ($count)") }
+                        )
+                    }
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(filtered, key = { it.id }) { asset ->
+                    AssetRowCard(
+                        asset = asset,
+                        onSetDefaultLogo = {
+                            scope.launch {
+                                mediaAssetRepository.setDefaultLogo(asset.id)
+                                snackbarHostState.showSnackbar("${asset.name} disetel sebagai logo siaran.")
+                            }
+                        },
+                        onDelete = {
+                            scope.launch {
+                                mediaAssetRepository.deleteAsset(asset.id)
+                                snackbarHostState.showSnackbar("Aset dihapus.")
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AssetRowCard(
+    asset: MediaAssetEntity,
+    onSetDefaultLogo: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (asset.assetType == AssetType.PHOTO || asset.assetType == AssetType.LOGO) {
+                AsyncImage(
+                    model = File(asset.localPath),
+                    contentDescription = asset.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+            } else {
+                Icon(
+                    imageVector = when (asset.assetType) {
+                        AssetType.VIDEO -> Icons.Default.VideoFile
+                        AssetType.AUDIO -> Icons.Default.AudioFile
+                        else -> Icons.Default.Image
+                    },
+                    contentDescription = null,
+                    tint = BroadcastColors.EditorialCyan,
+                    modifier = Modifier.size(44.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = asset.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BroadcastColors.TextPrimary
+                )
+                val sizeKb = (asset.sizeBytes / 1024L).coerceAtLeast(1L)
+                val meta = buildString {
+                    append("${asset.assetType.name} • ${sizeKb} KB")
+                    if (asset.width > 0 && asset.height > 0) append(" • ${asset.width}x${asset.height}")
+                    if (asset.durationMs > 0) append(" • ${asset.durationMs / 1000}d")
+                }
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BroadcastColors.TextSecondary
+                )
+                if (asset.isDefaultBrandLogo) {
+                    Text(
+                        text = "Logo Siaran Aktif",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BroadcastColors.LiveAmber
+                    )
+                }
+            }
+
+            if (asset.assetType == AssetType.LOGO) {
+                IconButton(onClick = onSetDefaultLogo) {
+                    Icon(
+                        imageVector = if (asset.isDefaultBrandLogo) Icons.Default.Star else Icons.Default.StarBorder,
+                        contentDescription = "Jadikan Logo Default",
+                        tint = BroadcastColors.LiveAmber
+                    )
+                }
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = BroadcastColors.BroadcastRed)
+            }
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/ui/templates/TemplatesScreen.kt
+
+package news.infokini.studio.ui.templates
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import news.infokini.studio.core.ui.theme.BroadcastColors
+import news.infokini.studio.data.local.db.ProjectType
+import news.infokini.studio.data.local.db.TemplateDao
+import news.infokini.studio.data.local.db.TemplateEntity
+import news.infokini.studio.data.repository.ProjectRepository
+import news.infokini.studio.navigation.StudioRoute
+import news.infokini.studio.ui.components.StudioTopBar
+
+@Composable
+fun TemplatesScreen(
+    templateDao: TemplateDao,
+    projectRepository: ProjectRepository,
+    defaultReporter: String,
+    defaultLocation: String,
+    onBack: () -> Unit,
+    onNavigateToProject: (StudioRoute) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val templates by templateDao.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+
+    Scaffold(
+        containerColor = BroadcastColors.DeepNavy,
+        topBar = {
+            StudioTopBar(
+                title = "Template Siaran & Poster",
+                subtitle = "Pilih tata letak grafis siap produksi",
+                onBack = onBack
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(templates, key = { it.id }) { tpl ->
+                TemplateCard(
+                    template = tpl,
+                    onUseTemplate = {
+                        scope.launch {
+                            val config = """
+                                {
+                                  "templateId": "${tpl.id}",
+                                  "primaryColorHex": "${tpl.primaryColorHex}",
+                                  "accentColorHex": "${tpl.accentColorHex}",
+                                  "badgeLabel": "${tpl.badgeLabel}"
+                                }
+                            """.trimIndent()
+                            val project = projectRepository.createProject(
+                                title = "${tpl.name} - Produksi",
+                                type = tpl.targetType,
+                                aspectRatio = tpl.aspectRatio,
+                                reporterName = defaultReporter,
+                                location = defaultLocation,
+                                configJson = config
+                            )
+                            val route = when (tpl.targetType) {
+                                ProjectType.NEWS_VIDEO -> StudioRoute.VideoStudio(project.id)
+                                ProjectType.TIMELINE_EDIT -> StudioRoute.VideoEditor(project.id)
+                                ProjectType.PHOTO_POSTER -> StudioRoute.PhotoEditor(project.id)
+                                else -> StudioRoute.Projects
+                            }
+                            onNavigateToProject(route)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TemplateCard(
+    template: TemplateEntity,
+    onUseTemplate: () -> Unit
+) {
+    val primaryColor = runCatching { Color(template.primaryColorHex.toColorInt()) }
+        .getOrElse { BroadcastColors.BroadcastRed }
+    val accentColor = runCatching { Color(template.accentColorHex.toColorInt()) }
+        .getOrElse { BroadcastColors.LiveAmber }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 48.dp, height = 34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(primaryColor),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .background(accentColor)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${template.category} • ${template.aspectRatio}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accentColor
+                    )
+                    Text(
+                        text = template.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BroadcastColors.TextPrimary
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = template.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = BroadcastColors.TextSecondary
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = onUseTemplate,
+                colors = ButtonDefaults.buttonColors(containerColor = primaryColor)
+            ) {
+                Text("Gunakan Template Ini", color = Color.White)
+            }
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/ui/settings/SettingsScreen.kt
+
+package news.infokini.studio.ui.settings
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import news.infokini.studio.core.storage.MediaStorageManager
+import news.infokini.studio.core.ui.theme.BroadcastColors
+import news.infokini.studio.data.local.prefs.SettingsDataStore
+import news.infokini.studio.data.local.prefs.StudioSettings
+import news.infokini.studio.ui.components.StudioTopBar
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    settingsDataStore: SettingsDataStore,
+    storageManager: MediaStorageManager,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val settings by settingsDataStore.settingsFlow.collectAsStateWithLifecycle(initialValue = StudioSettings())
+
+    var reporter by remember(settings.defaultReporterName) { mutableStateOf(settings.defaultReporterName) }
+    var location by remember(settings.defaultLocation) { mutableStateOf(settings.defaultLocation) }
+    var backendUrl by remember(settings.backendBaseUrl) { mutableStateOf(settings.backendBaseUrl) }
+    var resolutionMenuOpen by remember { mutableStateOf(false) }
+    var cacheSizeBytes by remember { mutableLongStateOf(storageManager.calculateCacheSizeBytes()) }
+
+    val resolutions = listOf("720p", "1080p")
+
+    Scaffold(
+        containerColor = BroadcastColors.DeepNavy,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            StudioTopBar(
+                title = "Pengaturan Studio",
+                subtitle = "Identitas liputan, ekspor, server AI & penyimpanan",
+                onBack = onBack
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Identitas Redaksi & Watermark", style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(
+                            value = reporter,
+                            onValueChange = { reporter = it },
+                            label = { Text("Nama Reporter Default") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = location,
+                            onValueChange = { location = it },
+                            label = { Text("Lokasi Liputan Default") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Tampilkan Logo infokini.news Otomatis")
+                            Switch(
+                                checked = settings.enableWatermarkByDefault,
+                                onCheckedChange = { checked ->
+                                    scope.launch {
+                                        settingsDataStore.updateSettings { it.copy(enableWatermarkByDefault = checked) }
+                                    }
+                                }
+                            )
+                        }
+                        Text("Opasitas Logo (${(settings.watermarkAlpha * 100 / 255)}%)")
+                        Slider(
+                            value = settings.watermarkAlpha.toFloat(),
+                            onValueChange = { value ->
+                                scope.launch {
+                                    settingsDataStore.updateSettings { it.copy(watermarkAlpha = value.toInt()) }
+                                }
+                            },
+                            valueRange = 80f..255f
+                        )
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Kualitas Ekspor & Backend Redaksi AI", style = MaterialTheme.typography.titleMedium)
+                        ExposedDropdownMenuBox(
+                            expanded = resolutionMenuOpen,
+                            onExpandedChange = { resolutionMenuOpen = !resolutionMenuOpen }
+                        ) {
+                            OutlinedTextField(
+                                value = settings.exportResolution,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Resolusi Default Ekspor MP4") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = resolutionMenuOpen) },
+                                modifier = Modifier
+                                    .menuAnchor()
+                                    .fillMaxWidth()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = resolutionMenuOpen,
+                                onDismissRequest = { resolutionMenuOpen = false }
+                            ) {
+                                resolutions.forEach { res ->
+                                    DropdownMenuItem(
+                                        text = { Text(res) },
+                                        onClick = {
+                                            resolutionMenuOpen = false
+                                            scope.launch {
+                                                settingsDataStore.updateSettings { it.copy(exportResolution = res) }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = backendUrl,
+                            onValueChange = { backendUrl = it },
+                            label = { Text("URL Backend Proxy AI & RSS") },
+                            supportingText = { Text("API key AI disimpan di server backend, tidak pernah di dalam APK.") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    settingsDataStore.updateSettings {
+                                        it.copy(
+                                            defaultReporterName = reporter.trim(),
+                                            defaultLocation = location.trim(),
+                                            backendBaseUrl = backendUrl.trim()
+                                        )
+                                    }
+                                    snackbarHostState.showSnackbar("Pengaturan disimpan.")
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = BroadcastColors.BroadcastRed),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Simpan Pengaturan")
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = BroadcastColors.StudioCard),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Izin & Penyimpanan Sementara", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Ukuran cache sementara: ${(cacheSizeBytes / 1024L)} KB",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BroadcastColors.TextSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    val cleared = storageManager.clearTempCache()
+                                    cacheSizeBytes = storageManager.calculateCacheSizeBytes()
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Cache dibersihkan (${cleared / 1024L} KB).")
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Bersihkan Cache")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.fromParts("package", context.packageName, null)
+                                    }
+                                    context.startActivity(intent)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Kelola Izin Android")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+app/src/main/java/news/infokini/studio/MainActivity.kt
+
+package news.infokini.studio
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
+import news.infokini.studio.core.ui.theme.InfoKiniStudioTheme
+import news.infokini.studio.data.local.prefs.StudioSettings
+import news.infokini.studio.navigation.StudioRoute
+import news.infokini.studio.ui.dashboard.DashboardScreen
+import news.infokini.studio.ui.media.MediaAssetsScreen
+import news.infokini.studio.ui.projects.ProjectsScreen
+import news.infokini.studio.ui.settings.SettingsScreen
+import news.infokini.studio.ui.templates.TemplatesScreen
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val container = (application as InfoKiniApp).container
+        setContent {
+            val settings by container.settingsDataStore.settingsFlow
+                .collectAsStateWithLifecycle(initialValue = StudioSettings())
+
+            InfoKiniStudioTheme(darkTheme = settings.darkMode) {
+                InfoKiniRootHost(container = container, settings = settings)
+            }
+        }
+    }
+}
+
+@Composable
+fun InfoKiniRootHost(
+    container: news.infokini.studio.di.AppContainer,
+    settings: StudioSettings
+) {
+    val navController = rememberNavController()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val navigateSafe: (StudioRoute) -> Unit = { route ->
+        when (route) {
+            is StudioRoute.Dashboard,
+            is StudioRoute.Projects,
+            is StudioRoute.MediaAssets,
+            is StudioRoute.Templates,
+            is StudioRoute.Settings -> {
+                navController.navigate(route) {
+                    launchSingleTop = true
+                }
+            }
+            else -> {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Modul ${route::class.simpleName} akan terhubung setelah file Bagian 2–5 ditambahkan."
+                    )
+                }
+            }
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { outerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(outerPadding)
+        ) {
+            NavHost(
+                navController = navController,
+                startDestination = StudioRoute.Dashboard
+            ) {
+                composable<StudioRoute.Dashboard> {
+                    DashboardScreen(
+                        projectRepository = container.projectRepository,
+                        mediaAssetRepository = container.mediaAssetRepository,
+                        onNavigate = navigateSafe
+                    )
+                }
+                composable<StudioRoute.Projects> {
+                    ProjectsScreen(
+                        projectRepository = container.projectRepository,
+                        defaultReporter = settings.defaultReporterName,
+                        defaultLocation = settings.defaultLocation,
+                        onBack = { navController.popBackStack() },
+                        onOpenProject = navigateSafe
+                    )
+                }
+                composable<StudioRoute.MediaAssets> {
+                    MediaAssetsScreen(
+                        mediaAssetRepository = container.mediaAssetRepository,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable<StudioRoute.Templates> {
+                    TemplatesScreen(
+                        templateDao = container.database.templateDao(),
+                        projectRepository = container.projectRepository,
+                        defaultReporter = settings.defaultReporterName,
+                        defaultLocation = settings.defaultLocation,
+                        onBack = { navController.popBackStack() },
+                        onNavigateToProject = navigateSafe
+                    )
+                }
+                composable<StudioRoute.Settings> {
+                    SettingsScreen(
+                        settingsDataStore = container.settingsDataStore,
+                        storageManager = container.mediaStorageManager,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+Sampai di sini Bagian 1 selesai secara utuh: proyek Gradle + Version Catalog +
+Room + DataStore + Branding Engine infokini.news + Storage/MediaStore + 5 layar
+inti (DashboardScreen, ProjectsScreen, MediaAssetsScreen, TemplatesScreen,
+SettingsScreen).
+
+Jika Anda ingin saya langsung melanjutkan ke Bagian 2, ketik "Lanjut Bagian 2" —
+isinya meliputi file utuh untuk:
+
+1.  Editor Foto & Studio Poster/Breaking News (Crop, Resize, Filter ColorMatrix,
+    Kecerahan/Kontras, Teks, Stiker, Logo infokini.news, Ekspor PNG/JPG ke
+    Galeri & MediaAset).
+2.  Grafis Olahraga Sepak Bola (Scoreboard TV interaktif: Tim, Logo tim dari
+    galeri, Skor, Timer real-time, Babak 1/2, Tambahan waktu, Kartu
+    kuning/merah, Pergantian pemain, serta Ekspor overlay PNG & komposisi
+    video).
