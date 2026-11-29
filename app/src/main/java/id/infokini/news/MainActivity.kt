@@ -103,6 +103,7 @@ private fun InfoKiniApp() {
     var photoRotation by remember { mutableFloatStateOf(prefs.getFloat("photo_rotation", 0f)) }
     var music by remember { mutableStateOf(prefs.getString("music_uri", null)?.let(Uri::parse)) }
     var musicVolume by remember { mutableFloatStateOf(prefs.getFloat("music_volume", 0.25f)) }
+    var includeScoreGraphic by remember { mutableStateOf(prefs.getBoolean("include_score_graphic", false)) }
     var timelineVideos by remember { mutableStateOf(prefs.getString("timeline_videos", "").orEmpty().split("\\n").filter { it.isNotBlank() }.map(Uri::parse)) }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var searchStatus by remember { mutableStateOf("Cari judul berita dari Google News RSS. Baca sumber asli sebelum digunakan.") }
@@ -120,7 +121,7 @@ private fun InfoKiniApp() {
         prefs.edit().putString("headline", headline).putString("ticker", ticker)
             .putString("script", script).putString("topic", topic).putString("source_a", sourceA)
             .putString("source_b", sourceB).putString("template", template)
-            .putString("video", video?.toString()).putString("photo", photo?.toString()).putString("music_uri", music?.toString()).putFloat("music_volume", musicVolume).putString("timeline_videos", timelineVideos.joinToString("\\n") { it.toString() })
+            .putString("video", video?.toString()).putString("photo", photo?.toString()).putString("music_uri", music?.toString()).putFloat("music_volume", musicVolume).putBoolean("include_score_graphic", includeScoreGraphic).putString("timeline_videos", timelineVideos.joinToString("\\n") { it.toString() })
             .putFloat("photo_brightness", photoBrightness).putFloat("photo_contrast", photoContrast)
             .putFloat("photo_saturation", photoSaturation).putFloat("photo_rotation", photoRotation).apply()
     }
@@ -160,7 +161,7 @@ private fun InfoKiniApp() {
                 when (page) {
                     Page.HOME -> HomePage { page = it }
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE })
-                    Page.VIDEO_TIMELINE -> VideoTimelinePage(timelineVideos, { pickTimelineVideos.launch(arrayOf("video/*")) }, { timelineVideos = it }, { first -> video = first; page = Page.VIDEO }, music, { pickMusic.launch(arrayOf("audio/*")) }, musicVolume, { musicVolume = it }, headline, ticker)
+                    Page.VIDEO_TIMELINE -> VideoTimelinePage(timelineVideos, { pickTimelineVideos.launch(arrayOf("video/*")) }, { timelineVideos = it }, { first -> video = first; page = Page.VIDEO }, music, { pickMusic.launch(arrayOf("audio/*")) }, musicVolume, { musicVolume = it }, headline, ticker, includeScoreGraphic, { includeScoreGraphic = it }, homeTeam, awayTeam, homeScore, awayScore)
                     Page.PHOTO -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
                     Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
@@ -384,7 +385,7 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
 
 @Composable
 @OptIn(UnstableApi::class)
-private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit, music: Uri?, pickMusic: () -> Unit, musicVolume: Float, onMusicVolume: (Float) -> Unit, headline: String, ticker: String) {
+private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit, music: Uri?, pickMusic: () -> Unit, musicVolume: Float, onMusicVolume: (Float) -> Unit, headline: String, ticker: String, includeScore: Boolean, onIncludeScore: (Boolean) -> Unit, homeTeam: String, awayTeam: String, homeScore: Int, awayScore: Int) {
     var status by remember { mutableStateOf("Pilih beberapa video untuk menyusun urutan paket berita.") }
     var exporting by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -407,6 +408,11 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
             }
             ActionButton("＋ TAMBAH BEBERAPA VIDEO", pick, true)
             Text("GRAFIS TAYANGAN: Logo infokini.news, judul, dan ticker bawah akan ditanam ke video.", color = Accent, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = includeScore, onCheckedChange = onIncludeScore)
+                Text("Sertakan papan skor pertandingan", color = Color.White, fontSize = 12.sp)
+            }
+            if (includeScore) Text("$homeTeam  $homeScore : $awayScore  $awayTeam", color = Muted, fontSize = 11.sp)
             Text("Judul: " + headline.ifBlank { "Belum diisi" }, color = Muted, fontSize = 11.sp, maxLines = 2)
             Text("Ticker: " + ticker.ifBlank { "Belum diisi" }, color = Muted, fontSize = 11.sp, maxLines = 2)
             Text("MUSIK LATAR: " + (music?.lastPathSegment ?: "Belum dipilih"), color = Muted, fontSize = 11.sp)
@@ -421,7 +427,7 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                     exporting = true
                     status = "Menyiapkan komposisi beberapa klip..."
                     val output = File(context.cacheDir, "infokini_timeline_" + System.currentTimeMillis() + ".mp4")
-                    val overlay = InfoKiniNewsOverlay(headline, ticker)
+                    val overlay = InfoKiniNewsOverlay(headline, ticker, includeScore, homeTeam, awayTeam, homeScore, awayScore)
                     val overlayEffect = OverlayEffect(listOf(overlay))
                     val videoEffects = Effects(emptyList(), listOf(overlayEffect))
                     val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).setEffects(videoEffects).build() }
@@ -494,7 +500,12 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
 @UnstableApi
 private class InfoKiniNewsOverlay(
     private val headline: String,
-    private val ticker: String
+    private val ticker: String,
+    private val includeScore: Boolean,
+    private val homeTeam: String,
+    private val awayTeam: String,
+    private val homeScore: Int,
+    private val awayScore: Int
 ) : CanvasOverlay(true) {
     private val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.argb(225, 5, 13, 45)
@@ -520,6 +531,20 @@ private class InfoKiniNewsOverlay(
         val tickerTop = height * 0.87f
         canvas.drawRect(0f, 0f, width, headerHeight, headerPaint)
         canvas.drawRect(0f, 0f, width * 0.012f, headerHeight, accentPaint)
+        if (includeScore) {
+            val left = width * 0.66f
+            val top = height * 0.215f
+            val right = width * 0.975f
+            val bottom = height * 0.36f
+            canvas.drawRoundRect(left, top, right, bottom, height * 0.018f, height * 0.018f, headerPaint)
+            textPaint.textSize = height * 0.027f
+            val home = homeTeam.take(12)
+            val away = awayTeam.take(12)
+            canvas.drawText(home, left + width * 0.018f, top + height * 0.052f, textPaint)
+            canvas.drawText(away, left + width * 0.18f, top + height * 0.052f, textPaint)
+            textPaint.textSize = height * 0.045f
+            canvas.drawText("$homeScore : $awayScore", left + width * 0.11f, bottom - height * 0.018f, textPaint)
+        }
         textPaint.textSize = height * 0.043f
         canvas.drawText("infokini.news", width * 0.035f, height * 0.065f, textPaint)
         textPaint.textSize = height * 0.052f
