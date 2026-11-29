@@ -24,10 +24,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
-import androidx.media3.effect.CanvasOverlay
+import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
-import androidx.media3.common.audio.GainProcessor
-import androidx.media3.common.audio.GainProcessor.GainProvider
 import androidx.media3.transformer.Composition
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Transformer
@@ -427,20 +425,17 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                     exporting = true
                     status = "Menyiapkan komposisi beberapa klip..."
                     val output = File(context.cacheDir, "infokini_timeline_" + System.currentTimeMillis() + ".mp4")
-                    val overlay = InfoKiniNewsOverlay(headline, ticker, includeScore, homeTeam, awayTeam, homeScore, awayScore)
+                    val overlayBitmap = createNewsOverlayBitmap(headline, ticker, includeScore, homeTeam, awayTeam, homeScore, awayScore)
+                    val overlay = BitmapOverlay.createStaticBitmapOverlay(overlayBitmap)
                     val overlayEffect = OverlayEffect(listOf(overlay))
                     val videoEffects = Effects(emptyList(), listOf(overlayEffect))
                     val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).setEffects(videoEffects).build() }
-                    val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
+                    val videoSequenceBuilder = EditedMediaItemSequence.Builder(editedItems.first())
+                    editedItems.drop(1).forEach { videoSequenceBuilder.addItem(it) }
+                    val videoSequence = videoSequenceBuilder.build()
                     val composition = if (music != null) {
-                        val musicGain = object : GainProvider {
-                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = musicVolume
-                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = androidx.media3.common.C.TIME_UNSET
-                        }
-                        val musicEffects = Effects(listOf(GainProcessor(musicGain)), emptyList())
-                        val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music)).setEffects(musicEffects).build()
-                        val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem))
-                            .buildUpon()
+                        val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music)).build()
+                        val musicSequence = EditedMediaItemSequence.Builder(musicItem)
                             .setIsLooping(true)
                             .build()
                         Composition.Builder(videoSequence, musicSequence).build()
@@ -497,77 +492,46 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
     }
 }
 
-@UnstableApi
-private class InfoKiniNewsOverlay(
-    private val headline: String,
-    private val ticker: String,
-    private val includeScore: Boolean,
-    private val homeTeam: String,
-    private val awayTeam: String,
-    private val homeScore: Int,
-    private val awayScore: Int
-) : CanvasOverlay(true) {
-    private val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.argb(225, 5, 13, 45)
-        style = Paint.Style.FILL
-    }
-    private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.rgb(19, 189, 235)
-        style = Paint.Style.FILL
-    }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+private fun createNewsOverlayBitmap(
+    headline: String,
+    ticker: String,
+    includeScore: Boolean,
+    homeTeam: String,
+    awayTeam: String,
+    homeScore: Int,
+    awayScore: Int
+): Bitmap {
+    val width = 1280
+    val height = 720
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(225, 5, 13, 45) }
+    val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(19, 189, 235) }
+    val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.WHITE
+        textSize = 34f
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
     }
-    private val tickerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+    canvas.drawRect(0f, 0f, width.toFloat(), 135f, panel)
+    canvas.drawRect(0f, 0f, 14f, 135f, accent)
+    canvas.drawText("infokini.news", 42f, 48f, white)
+    white.textSize = 39f
+    canvas.drawText((headline.ifBlank { "INFO TERKINI" }).take(54), 42f, 105f, white)
+    if (includeScore) {
+        canvas.drawRoundRect(835f, 155f, 1245f, 255f, 18f, 18f, panel)
+        white.textSize = 26f
+        canvas.drawText(homeTeam.take(12), 860f, 192f, white)
+        canvas.drawText(awayTeam.take(12), 1050f, 192f, white)
+        white.textSize = 42f
+        canvas.drawText("$homeScore : $awayScore", 960f, 240f, white)
     }
-
-    override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
-        val width = canvas.width.toFloat()
-        val height = canvas.height.toFloat()
-        val headerHeight = height * 0.19f
-        val tickerTop = height * 0.87f
-        canvas.drawRect(0f, 0f, width, headerHeight, headerPaint)
-        canvas.drawRect(0f, 0f, width * 0.012f, headerHeight, accentPaint)
-        if (includeScore) {
-            val left = width * 0.66f
-            val top = height * 0.215f
-            val right = width * 0.975f
-            val bottom = height * 0.36f
-            canvas.drawRoundRect(left, top, right, bottom, height * 0.018f, height * 0.018f, headerPaint)
-            textPaint.textSize = height * 0.027f
-            val home = homeTeam.take(12)
-            val away = awayTeam.take(12)
-            canvas.drawText(home, left + width * 0.018f, top + height * 0.052f, textPaint)
-            canvas.drawText(away, left + width * 0.18f, top + height * 0.052f, textPaint)
-            textPaint.textSize = height * 0.045f
-            canvas.drawText("$homeScore : $awayScore", left + width * 0.11f, bottom - height * 0.018f, textPaint)
-        }
-        textPaint.textSize = height * 0.043f
-        canvas.drawText("infokini.news", width * 0.035f, height * 0.065f, textPaint)
-        textPaint.textSize = height * 0.052f
-        val title = headline.ifBlank { "INFO TERKINI" }
-        val titleLines = title.chunked(52).take(2)
-        titleLines.forEachIndexed { index, line ->
-            canvas.drawText(line, width * 0.035f, height * (0.125f + index * 0.052f), textPaint)
-        }
-        canvas.drawRect(0f, tickerTop, width, height, headerPaint)
-        canvas.drawRect(0f, tickerTop, width * 0.16f, height, accentPaint)
-        textPaint.textSize = height * 0.033f
-        canvas.drawText("INFO KINI", width * 0.025f, height * 0.945f, textPaint)
-        tickerPaint.textSize = height * 0.037f
-        val message = (ticker.ifBlank { "Berita terkini • Cepat, akurat, terpercaya" }) + "     •     "
-        val textWidth = tickerPaint.measureText(message).coerceAtLeast(1f)
-        val travel = (presentationTimeUs / 1_000_000f * (width * 0.18f)) % (textWidth + width * 0.84f)
-        val x = width * 0.18f - travel
-        canvas.save()
-        canvas.clipRect(width * 0.17f, tickerTop, width, height)
-        canvas.drawText(message, x, height * 0.945f, tickerPaint)
-        if (x + textWidth < width) canvas.drawText(message, x + textWidth, height * 0.945f, tickerPaint)
-        canvas.restore()
-    }
+    canvas.drawRect(0f, 632f, width.toFloat(), height.toFloat(), panel)
+    canvas.drawRect(0f, 632f, 190f, height.toFloat(), accent)
+    white.textSize = 25f
+    canvas.drawText("INFO KINI", 25f, 684f, white)
+    white.textSize = 26f
+    canvas.drawText((ticker.ifBlank { "Berita terkini • Cepat, akurat, terpercaya" }).take(76), 218f, 684f, white)
+    return bitmap
 }
 
 @Composable
