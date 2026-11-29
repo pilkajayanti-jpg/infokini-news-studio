@@ -15,7 +15,8 @@ internal fun isValidVideoClipRange(
     if (durationMs > 0L) {
         // Compare in seconds without multiplying user input and risking Long overflow.
         val durationWholeSeconds = durationMs / 1000L
-        if (startSeconds >= durationWholeSeconds) return false
+        if (startSeconds > durationWholeSeconds) return false
+        if (startSeconds == durationWholeSeconds && durationMs % 1000L == 0L) return false
         if (endSeconds > 0L && endSeconds > durationWholeSeconds) return false
     }
     return true
