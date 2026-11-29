@@ -117,7 +117,7 @@ private fun InfoKiniApp() {
         ttsStatus = if (status == TextToSpeech.SUCCESS) "Mesin TTS siap. Suara Indonesia bergantung pada paket suara perangkat." else "Mesin TTS tidak tersedia."
     } }
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
-    LaunchedEffect(headline, ticker, script, topic, sourceA, sourceB, template, video, photo) {
+    LaunchedEffect(headline, ticker, script, topic, sourceA, sourceB, template, video, photo, music, musicVolume, includeScoreGraphic, timelineVideos) {
         prefs.edit().putString("headline", headline).putString("ticker", ticker)
             .putString("script", script).putString("topic", topic).putString("source_a", sourceA)
             .putString("source_b", sourceB).putString("template", template)
