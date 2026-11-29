@@ -19,7 +19,6 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.widget.VideoView
 import android.media.MediaMetadataRetriever
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.EditedMediaItem
@@ -413,16 +412,16 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                     val output = File(context.cacheDir, "infokini_timeline_" + System.currentTimeMillis() + ".mp4")
                     val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).build() }
                     val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
-                    val sequences = mutableListOf(videoSequence)
-                    if (music != null) {
+                    val composition = if (music != null) {
                         val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music)).build()
-                        val musicSequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
-                            .addItem(musicItem)
+                        val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem))
+                            .buildUpon()
                             .setIsLooping(true)
                             .build()
-                        sequences.add(musicSequence)
+                        Composition.Builder(videoSequence, musicSequence).build()
+                    } else {
+                        Composition.Builder(videoSequence).build()
                     }
-                    val composition = Composition.Builder(sequences).build()
                     val listener = object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: androidx.media3.transformer.ExportResult) {
                             try {
