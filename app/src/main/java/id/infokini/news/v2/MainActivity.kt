@@ -657,18 +657,33 @@ private fun VideoStudioScreen(
     val previewUri = videoSegments.getOrNull(selectedClipIndex)?.uri
     val previewStartMs = (videoSegments.getOrNull(selectedClipIndex)?.startSeconds?.toLongOrNull() ?: 0L).coerceAtLeast(0L) * 1000L
     val previewKey = "${previewUri}|${previewStartMs}"
-    var logoUri by remember { mutableStateOf<Uri?>(null) }
-    var showSports by remember { mutableStateOf(false) }
-    var homeName by remember { mutableStateOf("TIM A") }
-    var awayName by remember { mutableStateOf("TIM B") }
-    var homeScore by remember { mutableStateOf(0) }
-    var awayScore by remember { mutableStateOf(0) }
+    val editorPrefs = remember(context) { context.getSharedPreferences("infokini_video_editor_v2", android.content.Context.MODE_PRIVATE) }
+    var logoUri by remember(context) {
+        mutableStateOf(editorPrefs.getString("logo_uri", null)?.let { Uri.parse(it) })
+    }
+    var showSports by remember { mutableStateOf(editorPrefs.getBoolean("show_sports", false)) }
+    var homeName by remember { mutableStateOf(editorPrefs.getString("home_name", "TIM A").orEmpty()) }
+    var awayName by remember { mutableStateOf(editorPrefs.getString("away_name", "TIM B").orEmpty()) }
+    var homeScore by remember { mutableStateOf(editorPrefs.getInt("home_score", 0)) }
+    var awayScore by remember { mutableStateOf(editorPrefs.getInt("away_score", 0)) }
     var exportStatus by remember { mutableStateOf("Pilih video untuk mulai mengedit.") }
     var trimStartSeconds by remember { mutableStateOf("0") }
     var trimEndSeconds by remember { mutableStateOf("0") }
     var splitAtSeconds by remember { mutableStateOf("") }
-    var reporterName by remember { mutableStateOf("") }
-    var locationName by remember { mutableStateOf("") }
+    var reporterName by remember { mutableStateOf(editorPrefs.getString("reporter_name", "").orEmpty()) }
+    var locationName by remember { mutableStateOf(editorPrefs.getString("location_name", "").orEmpty()) }
+    LaunchedEffect(logoUri, showSports, homeName, awayName, homeScore, awayScore, reporterName, locationName) {
+        editorPrefs.edit()
+            .putString("logo_uri", logoUri?.toString())
+            .putBoolean("show_sports", showSports)
+            .putString("home_name", homeName)
+            .putString("away_name", awayName)
+            .putInt("home_score", homeScore)
+            .putInt("away_score", awayScore)
+            .putString("reporter_name", reporterName)
+            .putString("location_name", locationName)
+            .apply()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked ->
         picked.forEach { uri ->
             try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
