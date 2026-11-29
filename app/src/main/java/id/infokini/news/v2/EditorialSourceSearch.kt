@@ -129,8 +129,10 @@ internal fun EditorialSourceScreen() {
     var selectedUrls by remember { mutableStateOf(prefs.getString("source_urls", "").orEmpty()) }
     var status by remember { mutableStateOf("Pencarian berita memakai RSS publik. Hasil adalah petunjuk penelusuran, bukan bukti kebenaran atau viralitas.") }
     var loading by remember { mutableStateOf(false) }
+    var backendUrl by remember { mutableStateOf(prefs.getString("ai_backend_url", "").orEmpty()) }
+    var aiLoading by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("AI REDAKTUR • RISET SUMBER", color = Color(0xFF27C5E8), fontWeight = FontWeight.Black, fontSize = 19.sp)
         Text("Cari berita berdasarkan topik, lalu buka sumber asli dan catat fakta sebelum menyusun draf. AI belum diaktifkan pada aplikasi ini.", color = Color(0xFF9FB3C9), fontSize = 11.sp)
         OutlinedTextField(value = topic, onValueChange = { topic = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Topik / kata kunci berita") }, singleLine = true)
@@ -185,13 +187,57 @@ internal fun EditorialSourceScreen() {
         } else {
             Spacer(Modifier.height(4.dp))
         }
+        OutlinedTextField(value = selectedUrls, onValueChange = { selectedUrls = it }, modifier = Modifier.fillMaxWidth().height(88.dp), label = { Text("URL sumber asli (maksimal 2, satu per baris)") })
         OutlinedTextField(value = facts, onValueChange = { facts = it }, modifier = Modifier.fillMaxWidth().height(150.dp), label = { Text("Catatan fakta / draf redaksi") })
+        OutlinedTextField(
+            value = backendUrl,
+            onValueChange = { backendUrl = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Alamat backend AI InfoKini (HTTPS)") },
+            placeholder = { Text("https://nama-worker.workers.dev") },
+            singleLine = true
+        )
+        Button(
+            onClick = {
+                val sourceList = selectedUrls.lines().map { it.trim() }.filter { it.isNotBlank() }.distinct()
+                if (sourceList.size > 2) {
+                    status = "Masukkan maksimal dua URL sumber, satu URL per baris."
+                } else {
+                    aiLoading = true
+                    status = "Meminta AI menyusun draf dari catatan redaksi…"
+                    scope.launch {
+                        try {
+                            val draft = requestEditorialAiDraft(backendUrl, topic, facts, sourceList)
+                            val assembled = buildString {
+                                append("JUDUL DRAF: ").append(draft.headline).append("\\n")
+                                append("RUNNING TEXT: ").append(draft.ticker).append("\\n\\n")
+                                append("NASKAH VIDEO:\\n").append(draft.script)
+                                if (draft.verificationNotes.isNotBlank()) {
+                                    append("\\n\\nCATATAN VERIFIKASI AI:\\n").append(draft.verificationNotes)
+                                }
+                                append("\\n\\nSTATUS: DRAF AI — BELUM DISETUJUI")
+                            }
+                            facts = assembled
+                            prefs.edit().putString("ai_backend_url", backendUrl).apply()
+                            status = "Draf AI diterima dan dimasukkan ke catatan. Periksa fakta dan sumber; AI tidak menyetujui atau menerbitkan berita."
+                        } catch (error: Exception) {
+                            status = "Pembuatan draf gagal: ${error.message ?: "periksa alamat backend dan koneksi"}"
+                        } finally {
+                            aiLoading = false
+                        }
+                    }
+                }
+            },
+            enabled = !aiLoading && topic.isNotBlank() && facts.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (aiLoading) "Menyusun draf…" else "Susun draf naskah dengan AI") }
         OutlinedButton(onClick = {
             prefs.edit().putString("topic", topic).putString("draft", facts)
                 .putString("source_urls", selectedUrls).putString("source_url", selectedUrls.lines().firstOrNull().orEmpty())
+                .putString("ai_backend_url", backendUrl)
                 .putString("status", "DRAF — BELUM DISETUJUI").apply()
             status = "Catatan redaksi dan URL sumber tersimpan di perangkat. Belum disetujui atau diterbitkan."
         }, modifier = Modifier.fillMaxWidth()) { Text("Simpan catatan redaksi") }
-        Text("Penting: RSS hanya membantu menemukan tautan. Periksa artikel asli, tanggal, konteks, dan konfirmasi independen. Jangan menyebut berita terverifikasi atau viral hanya berdasarkan hasil pencarian.", color = Color(0xFF9FB3C9), fontSize = 10.sp)
+        Text("Penting: AI hanya menyusun draf dari fakta yang Anda masukkan. Backend AI harus dipasang dan dikonfigurasi sendiri, termasuk API key dan model yang valid; penggunaan API dapat berbiaya. Periksa artikel asli, tanggal, konteks, dan konfirmasi independen sebelum menayangkan berita.", color = Color(0xFF9FB3C9), fontSize = 10.sp)
     }
 }
