@@ -133,7 +133,7 @@ private fun InfoKiniStudioV2() {
     }
     var selected by remember { mutableStateOf("Beranda") }
     var headline by remember { mutableStateOf(studioPrefs.getString("headline", "") ?: "") }
-    var ticker by remember { mutableStateOf(studioPrefs.getString("ticker", "INFO KINI | BERPIKIR TAJAM, MENGUNGKAP KEBENARAN") ?: "INFO KINI | BERPIKIR TAJAM, MENGUNGKAP KEBENARAN") }
+    var ticker by remember { mutableStateOf(studioPrefs.getString("ticker", studioPrefs.getString("default_ticker", "INFO KINI | BERPIKIR TAJAM, MENGUNGKAP KEBENARAN")) ?: "INFO KINI | BERPIKIR TAJAM, MENGUNGKAP KEBENARAN") }
     var videoTemplate by remember { mutableStateOf(studioPrefs.getString("video_template", "Breaking News") ?: "Breaking News") }
     LaunchedEffect(headline, ticker, videoTemplate) {
         studioPrefs.edit()
@@ -658,6 +658,7 @@ private fun VideoStudioScreen(
     val previewStartMs = (videoSegments.getOrNull(selectedClipIndex)?.startSeconds?.toLongOrNull() ?: 0L).coerceAtLeast(0L) * 1000L
     val previewKey = "${previewUri}|${previewStartMs}"
     val editorPrefs = remember(context) { context.getSharedPreferences("infokini_video_editor_v2", android.content.Context.MODE_PRIVATE) }
+    val studioSettingsPrefs = remember(context) { context.getSharedPreferences("infokini_studio_preferences_v2", android.content.Context.MODE_PRIVATE) }
     var logoUri by remember(context) {
         mutableStateOf(editorPrefs.getString("logo_uri", null)?.let { Uri.parse(it) })
     }
@@ -670,8 +671,8 @@ private fun VideoStudioScreen(
     var trimStartSeconds by remember { mutableStateOf("0") }
     var trimEndSeconds by remember { mutableStateOf("0") }
     var splitAtSeconds by remember { mutableStateOf("") }
-    var reporterName by remember { mutableStateOf(editorPrefs.getString("reporter_name", "").orEmpty()) }
-    var locationName by remember { mutableStateOf(editorPrefs.getString("location_name", "").orEmpty()) }
+    var reporterName by remember { mutableStateOf(editorPrefs.getString("reporter_name", studioSettingsPrefs.getString("default_reporter", "")).orEmpty()) }
+    var locationName by remember { mutableStateOf(editorPrefs.getString("location_name", studioSettingsPrefs.getString("default_location", "")).orEmpty()) }
     LaunchedEffect(logoUri, showSports, homeName, awayName, homeScore, awayScore, reporterName, locationName) {
         editorPrefs.edit()
             .putString("logo_uri", logoUri?.toString())
