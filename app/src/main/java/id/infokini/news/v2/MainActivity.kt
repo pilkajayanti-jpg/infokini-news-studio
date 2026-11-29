@@ -1337,6 +1337,68 @@ private fun TtsScreen() {
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
     var engineReady by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Menyiapkan mesin suara perangkat…") }
+    var exporting by remember { mutableStateOf(false) }
+
+    val exportAudio = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("audio/wav")
+    ) { destination ->
+        if (destination == null) {
+            status = "Penyimpanan audio dibatalkan."
+        } else {
+            val tts = engine
+            if (tts == null || !engineReady || script.isBlank()) {
+                status = "Mesin suara belum siap atau naskah masih kosong."
+            } else {
+                val language = tts.setLanguage(Locale("id", "ID"))
+                if (language < TextToSpeech.LANG_AVAILABLE) {
+                    status = "Paket suara Bahasa Indonesia belum tersedia di perangkat."
+                } else {
+                    val outputFile = File(context.cacheDir, "infokini-narration-${System.currentTimeMillis()}.wav")
+                    exporting = true
+                    status = "Membuat berkas audio…"
+                    tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) { }
+                        override fun onDone(utteranceId: String?) {
+                            try {
+                                context.contentResolver.openOutputStream(destination, "wt")?.use { output ->
+                                    outputFile.inputStream().use { input -> input.copyTo(output) }
+                                } ?: error("Lokasi penyimpanan tidak dapat dibuka.")
+                                outputFile.delete()
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    exporting = false
+                                    status = "Audio narasi berhasil disimpan sebagai WAV."
+                                }
+                            } catch (error: Exception) {
+                                outputFile.delete()
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    exporting = false
+                                    status = "Gagal menyimpan audio: ${error.localizedMessage ?: "kesalahan file"}"
+                                }
+                            }
+                        }
+                        override fun onError(utteranceId: String?) {
+                            outputFile.delete()
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                exporting = false
+                                status = "Mesin TTS gagal membuat berkas audio."
+                            }
+                        }
+                    })
+                    val result = tts.synthesizeToFile(
+                        script,
+                        android.os.Bundle(),
+                        outputFile,
+                        "infokini-export-${System.currentTimeMillis()}"
+                    )
+                    if (result != TextToSpeech.SUCCESS) {
+                        exporting = false
+                        outputFile.delete()
+                        status = "Perintah ekspor audio ditolak oleh mesin TTS."
+                    }
+                }
+            }
+        }
+    }
 
     LaunchedEffect(script) {
         prefs.edit().putString("script", script).apply()
@@ -1346,9 +1408,9 @@ private fun TtsScreen() {
         val tts = TextToSpeech(context) { result ->
             engineReady = result == TextToSpeech.SUCCESS
             status = if (engineReady) {
-                "Mesin TTS siap; ketersediaan suara Indonesia akan diperiksa saat mulai membaca"
+                "Mesin TTS siap; ketersediaan suara Indonesia diperiksa saat digunakan."
             } else {
-                "Mesin TTS tidak dapat diinisialisasi"
+                "Mesin TTS tidak dapat diinisialisasi."
             }
         }
         engine = tts
@@ -1360,34 +1422,54 @@ private fun TtsScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Text("NARASI / TEXT TO SPEECH", color = Cyan, fontWeight = FontWeight.Black, fontSize = 20.sp)
-        Text("Ubah naskah menjadi suara menggunakan mesin TTS yang tersedia di perangkat Android.", color = Muted, fontSize = 12.sp)
-        OutlinedTextField(value = script, onValueChange = { script = it }, modifier = Modifier.fillMaxWidth().weight(1f), label = { Text("Tempel naskah berita di sini") })
+        Text("Bacakan naskah dan simpan hasil narasi sebagai berkas WAV menggunakan mesin TTS Android.", color = Muted, fontSize = 12.sp)
+        OutlinedTextField(
+            value = script,
+            onValueChange = { script = it },
+            modifier = Modifier.fillMaxWidth().height(220.dp),
+            label = { Text("Tempel naskah berita di sini") }
+        )
         Text(status, color = Muted, fontSize = 11.sp)
-        Button(onClick = {
-            val tts = engine
-            if (tts != null && engineReady && script.isNotBlank()) {
-                val result = tts.setLanguage(Locale("id", "ID"))
-                if (result >= TextToSpeech.LANG_AVAILABLE) {
-                    tts.speak(script, TextToSpeech.QUEUE_FLUSH, null, "infokini-narration")
-                    status = "Sedang membacakan naskah"
+        Button(
+            onClick = {
+                val tts = engine
+                if (tts != null && engineReady && script.isNotBlank()) {
+                    val result = tts.setLanguage(Locale("id", "ID"))
+                    if (result >= TextToSpeech.LANG_AVAILABLE) {
+                        tts.speak(script, TextToSpeech.QUEUE_FLUSH, null, "infokini-narration")
+                        status = "Sedang membacakan naskah."
+                    } else {
+                        status = "Paket suara Bahasa Indonesia belum tersedia di perangkat."
+                    }
                 } else {
-                    status = "Paket suara Bahasa Indonesia belum tersedia di perangkat"
+                    status = if (script.isBlank()) "Masukkan naskah terlebih dahulu." else "Mesin suara belum siap."
                 }
-            } else {
-                status = when {
-                    script.isBlank() -> "Masukkan naskah terlebih dahulu"
-                    !engineReady -> "Mesin suara masih disiapkan. Coba lagi sebentar."
-                    else -> "Mesin suara belum siap"
-                }
-            }
-        }, modifier = Modifier.fillMaxWidth(), enabled = engineReady && script.isNotBlank()) { Text("Bacakan naskah") }
-        OutlinedButton(onClick = { engine?.stop(); status = "Pembacaan dihentikan" }, modifier = Modifier.fillMaxWidth()) { Text("Hentikan suara") }
-        Text("Catatan: fitur ini memutar suara melalui TTS Android. Ekspor audio menjadi MP3/WAV belum tersedia.", color = Muted, fontSize = 11.sp)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = engineReady && script.isNotBlank() && !exporting
+        ) { Text("Bacakan naskah") }
+        OutlinedButton(
+            onClick = { engine?.stop(); status = "Pembacaan dihentikan." },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = engineReady && !exporting
+        ) { Text("Hentikan suara") }
+        Button(
+            onClick = { exportAudio.launch("InfoKini-Narasi.wav") },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = engineReady && script.isNotBlank() && !exporting
+        ) { Text(if (exporting) "Membuat audio…" else "Simpan narasi sebagai WAV") }
+        Text(
+            "Catatan: kualitas dan pilihan suara mengikuti mesin TTS yang terpasang di HP. Berkas WAV disimpan melalui pemilih lokasi Android; fitur ini tidak membutuhkan API berbayar.",
+            color = Muted,
+            fontSize = 11.sp
+        )
     }
 }
-
 
 @Composable
 private fun SportsScreen() {
