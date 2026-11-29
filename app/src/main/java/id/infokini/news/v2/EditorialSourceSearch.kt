@@ -175,9 +175,9 @@ internal fun EditorialSourceScreen() {
                                     catch (_: Exception) { status = "Tidak ada aplikasi untuk membuka tautan." }
                                 }) { Text("Buka sumber") }
                                 OutlinedButton(onClick = {
-                                    val line = "${source.title}\\nPenerbit: ${source.publisher}\\nTanggal: ${source.publishedAt}\\nURL: ${source.url}"
-                                    selectedUrls = (selectedUrls.lines().filter { it.isNotBlank() } + source.url).distinct().joinToString("\\n")
-                                    facts = (facts.trim() + "\\n\\nRUJUKAN: " + line).trim()
+                                    val line = "${source.title}\nPenerbit: ${source.publisher}\nTanggal: ${source.publishedAt}\nURL: ${source.url}"
+                                    selectedUrls = (selectedUrls.lines().filter { it.isNotBlank() } + source.url).distinct().joinToString("\n")
+                                    facts = (facts.trim() + "\n\nRUJUKAN: " + line).trim()
                                     status = "Sumber ditambahkan ke catatan redaksi. Baca dan verifikasi isi aslinya."
                                 }) { Text("Tambahkan ke catatan") }
                             }
@@ -210,13 +210,13 @@ internal fun EditorialSourceScreen() {
                         try {
                             val draft = requestEditorialAiDraft(backendUrl, topic, facts, sourceList)
                             val assembled = buildString {
-                                append("JUDUL DRAF: ").append(draft.headline).append("\\n")
-                                append("RUNNING TEXT: ").append(draft.ticker).append("\\n\\n")
-                                append("NASKAH VIDEO:\\n").append(draft.script)
+                                append("JUDUL DRAF: ").append(draft.headline).append("\n")
+                                append("RUNNING TEXT: ").append(draft.ticker).append("\n\n")
+                                append("NASKAH VIDEO:\n").append(draft.script)
                                 if (draft.verificationNotes.isNotBlank()) {
-                                    append("\\n\\nCATATAN VERIFIKASI AI:\\n").append(draft.verificationNotes)
+                                    append("\n\nCATATAN VERIFIKASI AI:\n").append(draft.verificationNotes)
                                 }
-                                append("\\n\\nSTATUS: DRAF AI — BELUM DISETUJUI")
+                                append("\n\nSTATUS: DRAF AI — BELUM DISETUJUI")
                             }
                             facts = assembled
                             prefs.edit().putString("ai_backend_url", backendUrl).apply()
