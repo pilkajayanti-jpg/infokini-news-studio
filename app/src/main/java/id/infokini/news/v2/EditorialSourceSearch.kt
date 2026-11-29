@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -134,7 +135,7 @@ internal fun EditorialSourceScreen() {
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("AI REDAKTUR • RISET SUMBER", color = Color(0xFF27C5E8), fontWeight = FontWeight.Black, fontSize = 19.sp)
-        Text("Cari berita berdasarkan topik, lalu buka sumber asli dan catat fakta sebelum menyusun draf. AI belum diaktifkan pada aplikasi ini.", color = Color(0xFF9FB3C9), fontSize = 11.sp)
+        Text("Cari berita dari RSS, periksa sumber asli, lalu susun draf. AI dapat dihubungkan melalui backend HTTPS milik redaksi.", color = Color(0xFF9FB3C9), fontSize = 11.sp)
         OutlinedTextField(value = topic, onValueChange = { topic = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Topik / kata kunci berita") }, singleLine = true)
         Button(
             onClick = {
@@ -161,8 +162,8 @@ internal fun EditorialSourceScreen() {
         Text(status, color = Color(0xFFFFC857), fontSize = 10.sp)
         if (sources.isNotEmpty()) {
             Text("HASIL SUMBER • ${sources.size}", color = Color(0xFF27C5E8), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(sources) { source ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                sources.forEach { source ->
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10243D))) {
                         Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(source.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -174,9 +175,9 @@ internal fun EditorialSourceScreen() {
                                     catch (_: Exception) { status = "Tidak ada aplikasi untuk membuka tautan." }
                                 }) { Text("Buka sumber") }
                                 OutlinedButton(onClick = {
-                                    val line = "${source.title}\nPenerbit: ${source.publisher}\nTanggal: ${source.publishedAt}\nURL: ${source.url}"
-                                    selectedUrls = (selectedUrls.lines().filter { it.isNotBlank() } + source.url).distinct().joinToString("\n")
-                                    facts = (facts.trim() + "\n\nRUJUKAN: " + line).trim()
+                                    val line = "${source.title}\\nPenerbit: ${source.publisher}\\nTanggal: ${source.publishedAt}\\nURL: ${source.url}"
+                                    selectedUrls = (selectedUrls.lines().filter { it.isNotBlank() } + source.url).distinct().joinToString("\\n")
+                                    facts = (facts.trim() + "\\n\\nRUJUKAN: " + line).trim()
                                     status = "Sumber ditambahkan ke catatan redaksi. Baca dan verifikasi isi aslinya."
                                 }) { Text("Tambahkan ke catatan") }
                             }
