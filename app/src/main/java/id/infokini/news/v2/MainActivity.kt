@@ -419,7 +419,7 @@ private fun LiveScreen(
                     try { (stream.videoSource as? Camera2Source)?.switchCamera(); frontCamera = !frontCamera }
                     catch (error: Exception) { streamStatus = "Gagal mengganti kamera: ${error.message}" }
                 }, modifier = Modifier.weight(1f)) { Text(if (frontCamera) "Kamera belakang" else "Kamera depan") }
-                OutlinedButton(onClick = { logoPicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = { logoPicker.launch("image/*") }, modifier = Modifier.weight(1f)) {
                     Text(if (logoUri == null) "Pilih logo" else "Ganti logo")
                 }
             }
@@ -1222,7 +1222,7 @@ private fun PhotoStudioScreen() {
         }
         OutlinedTextField(value = caption, onValueChange = { caption = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Judul utama poster") })
         OutlinedTextField(value = subheading, onValueChange = { subheading = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Subjudul / keterangan") })
-        OutlinedButton(onClick = { logoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (logoUri == null) "Tambahkan logo kanal (opsional)" else "Ganti logo kanal") }
+        OutlinedButton(onClick = { logoPicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (logoUri == null) "Tambahkan logo kanal (opsional)" else "Ganti logo kanal") }
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("CONTOH IDENTITAS POSTER", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
