@@ -22,6 +22,9 @@ import android.media.MediaMetadataRetriever
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Composition
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Transformer
 import java.io.File
 import android.widget.FrameLayout
@@ -374,8 +377,11 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
 
 
 @Composable
+@OptIn(UnstableApi::class)
 private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit) {
     var status by remember { mutableStateOf("Pilih beberapa video untuk menyusun urutan paket berita.") }
+    var exporting by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         PageHeading("RUANG PRODUKSI / 01A", "Timeline & Klip", "Susun urutan materi video sebelum proses penyuntingan.")
         CardBlock {
@@ -395,11 +401,62 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
             }
             ActionButton("＋ TAMBAH BEBERAPA VIDEO", pick, true)
             if (clips.isNotEmpty()) ActionButton("GUNAKAN KLIP PERTAMA DI EDITOR", { clips.firstOrNull()?.let(useFirst) })
+            ActionButton(if (exporting) "SEDANG MENGGABUNGKAN..." else "GABUNGKAN KLIP & EKSPOR MP4", {
+                if (clips.size < 2) {
+                    status = "Pilih minimal dua klip untuk penggabungan."
+                } else if (!exporting) {
+                    exporting = true
+                    status = "Menyiapkan komposisi beberapa klip..."
+                    val output = File(context.cacheDir, "infokini_timeline_" + System.currentTimeMillis() + ".mp4")
+                    val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).build() }
+                    val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
+                    val composition = Composition.Builder(sequence).build()
+                    val listener = object : Transformer.Listener {
+                        override fun onCompleted(composition: Composition, exportResult: androidx.media3.transformer.ExportResult) {
+                            try {
+                                val values = ContentValues().apply {
+                                    put(MediaStore.Video.Media.DISPLAY_NAME, "InfoKini_Gabungan_" + System.currentTimeMillis() + ".mp4")
+                                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                                    if (Build.VERSION.SDK_INT >= 29) put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/InfoKini")
+                                }
+                                val saved = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                                    ?: throw IllegalStateException("Tidak dapat membuat file Galeri")
+                                context.contentResolver.openOutputStream(saved)?.use { destination ->
+                                    output.inputStream().use { source -> source.copyTo(destination) }
+                                } ?: throw IllegalStateException("Tidak dapat menyimpan hasil")
+                                output.delete()
+                                status = "Berhasil! Semua klip digabungkan sesuai urutan dan disimpan di Movies/InfoKini."
+                            } catch (error: Exception) {
+                                status = "Render selesai, tetapi penyimpanan gagal: " + error.message
+                            }
+                            exporting = false
+                        }
+                        override fun onError(composition: Composition, exportResult: androidx.media3.transformer.ExportResult, exception: androidx.media3.transformer.ExportException) {
+                            output.delete()
+                            status = "Penggabungan gagal: " + (exception.message ?: "format atau codec tidak didukung")
+                            exporting = false
+                        }
+                    }
+                    try {
+                        Transformer.Builder(context)
+                            .setVideoMimeType(MimeTypes.VIDEO_H264)
+                            .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                            .addListener(listener)
+                            .build()
+                            .start(composition, output.absolutePath)
+                        status = "Rendering berjalan. Tunggu sampai proses selesai."
+                    } catch (error: Exception) {
+                        output.delete()
+                        status = "Tidak dapat memulai render: " + error.message
+                        exporting = false
+                    }
+                }
+            }, primary = true)
             Text(status, color = Muted, fontSize = 11.sp)
         }
         CardBlock {
             Text("STATUS MESIN TIMELINE", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("Daftar klip dan urutannya tersimpan otomatis di perangkat. Penggabungan/render multi-klip, pemotongan per klip, transisi, dan track overlay masih perlu diimplementasikan sebelum timeline ini dapat mengekspor satu video gabungan.", color = Gold, fontSize = 11.sp)
+            Text("Timeline kini dapat menggabungkan seluruh klip sesuai urutan menjadi satu MP4. Pemotongan per klip, transisi visual, overlay permanen, dan mixing musik terpisah masih belum tersedia.", color = Gold, fontSize = 11.sp)
         }
     }
 }
