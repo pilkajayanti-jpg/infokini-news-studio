@@ -27,8 +27,6 @@ import androidx.media3.transformer.Effects
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.transformer.Composition
-import androidx.media3.common.audio.GainProcessor
-import androidx.media3.common.audio.GainProcessor.GainProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Transformer
 import java.io.File
@@ -417,8 +415,7 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
             Text("Ticker: " + ticker.ifBlank { "Belum diisi" }, color = Muted, fontSize = 11.sp, maxLines = 2)
             Text("MUSIK LATAR: " + (music?.lastPathSegment ?: "Belum dipilih"), color = Muted, fontSize = 11.sp)
             ActionButton("PILIH MUSIK LATAR", pickMusic)
-            Text("Volume musik: ${(musicVolume * 100).toInt()}%", color = Color.White, fontSize = 12.sp)
-            Slider(value = musicVolume, onValueChange = onMusicVolume, valueRange = 0f..1f)
+            Text("Musik latar dapat ditambahkan. Pengaturan volume dan mixing lanjutan belum tersedia pada versi ini.", color = Muted, fontSize = 11.sp)
             if (clips.isNotEmpty()) ActionButton("GUNAKAN KLIP PERTAMA DI EDITOR", { clips.firstOrNull()?.let(useFirst) })
             ActionButton(if (exporting) "SEDANG MENGGABUNGKAN..." else "GABUNGKAN KLIP & EKSPOR MP4", {
                 if (clips.size < 2) {
@@ -436,12 +433,7 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                     editedItems.drop(1).forEach { videoSequenceBuilder.addItem(it) }
                     val videoSequence = videoSequenceBuilder.build()
                     val composition = if (music != null) {
-                        val gainProvider = object : GainProvider {
-                            override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = musicVolume
-                            override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = androidx.media3.common.C.TIME_UNSET
-                        }
-                        val musicEffects = Effects(listOf(GainProcessor(gainProvider)), emptyList())
-                        val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music)).setEffects(musicEffects).build()
+                        val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music)).build()
                         val musicSequence = EditedMediaItemSequence.Builder(musicItem)
                             .setIsLooping(true)
                             .build()
