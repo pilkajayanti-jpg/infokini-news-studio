@@ -24,6 +24,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.OverlayEffect
 import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.audio.GainProcessor.GainProvider
 import androidx.media3.transformer.Composition
@@ -158,7 +160,7 @@ private fun InfoKiniApp() {
                 when (page) {
                     Page.HOME -> HomePage { page = it }
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE })
-                    Page.VIDEO_TIMELINE -> VideoTimelinePage(timelineVideos, { pickTimelineVideos.launch(arrayOf("video/*")) }, { timelineVideos = it }, { first -> video = first; page = Page.VIDEO }, music, { pickMusic.launch(arrayOf("audio/*")) }, musicVolume, { musicVolume = it })
+                    Page.VIDEO_TIMELINE -> VideoTimelinePage(timelineVideos, { pickTimelineVideos.launch(arrayOf("video/*")) }, { timelineVideos = it }, { first -> video = first; page = Page.VIDEO }, music, { pickMusic.launch(arrayOf("audio/*")) }, musicVolume, { musicVolume = it }, headline, ticker)
                     Page.PHOTO -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
                     Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
@@ -382,7 +384,7 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
 
 @Composable
 @OptIn(UnstableApi::class)
-private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit, music: Uri?, pickMusic: () -> Unit, musicVolume: Float, onMusicVolume: (Float) -> Unit) {
+private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit, music: Uri?, pickMusic: () -> Unit, musicVolume: Float, onMusicVolume: (Float) -> Unit, headline: String, ticker: String) {
     var status by remember { mutableStateOf("Pilih beberapa video untuk menyusun urutan paket berita.") }
     var exporting by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -404,6 +406,9 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                 HorizontalDivider(color = Color(0xFF29486B))
             }
             ActionButton("＋ TAMBAH BEBERAPA VIDEO", pick, true)
+            Text("GRAFIS TAYANGAN: Logo infokini.news, judul, dan ticker bawah akan ditanam ke video.", color = Accent, fontSize = 11.sp)
+            Text("Judul: " + headline.ifBlank { "Belum diisi" }, color = Muted, fontSize = 11.sp, maxLines = 2)
+            Text("Ticker: " + ticker.ifBlank { "Belum diisi" }, color = Muted, fontSize = 11.sp, maxLines = 2)
             Text("MUSIK LATAR: " + (music?.lastPathSegment ?: "Belum dipilih"), color = Muted, fontSize = 11.sp)
             ActionButton("PILIH MUSIK LATAR", pickMusic)
             Text("Volume musik: ${(musicVolume * 100).toInt()}%", color = Color.White, fontSize = 12.sp)
@@ -416,7 +421,11 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                     exporting = true
                     status = "Menyiapkan komposisi beberapa klip..."
                     val output = File(context.cacheDir, "infokini_timeline_" + System.currentTimeMillis() + ".mp4")
-                    val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).build() }
+                    val overlayBitmap = createNewsOverlayBitmap(headline, ticker)
+                    val overlay = BitmapOverlay.createStaticBitmapOverlay(overlayBitmap)
+                    val overlayEffect = OverlayEffect(listOf(overlay))
+                    val videoEffects = Effects(emptyList(), listOf(overlayEffect))
+                    val editedItems = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).setEffects(videoEffects).build() }
                     val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
                     val composition = if (music != null) {
                         val musicGain = object : GainProvider {
@@ -481,6 +490,39 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
             Text("Timeline dapat menggabungkan klip sesuai urutan, mencampurkan musik berulang, dan mengatur volume musik 0–100%. Fade audio, trim per klip, transisi, dan overlay grafis masih belum tersedia.", color = Gold, fontSize = 11.sp)
         }
     }
+}
+
+private fun createNewsOverlayBitmap(headline: String, ticker: String): Bitmap {
+    val width = 1280
+    val height = 720
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.color = android.graphics.Color.argb(220, 5, 13, 45)
+    canvas.drawRect(0f, 0f, width.toFloat(), 112f, paint)
+    paint.color = android.graphics.Color.rgb(19, 189, 235)
+    canvas.drawRect(0f, 112f, 14f, 245f, paint)
+    paint.color = android.graphics.Color.WHITE
+    paint.textSize = 34f
+    paint.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+    canvas.drawText("infokini.news", 42f, 54f, paint)
+    paint.textSize = 39f
+    paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    val title = headline.ifBlank { "INFO TERKINI" }.take(58)
+    canvas.drawText(title, 42f, 91f, paint)
+    paint.color = android.graphics.Color.argb(235, 5, 13, 45)
+    canvas.drawRect(0f, 632f, width.toFloat(), height.toFloat(), paint)
+    paint.color = android.graphics.Color.rgb(19, 189, 235)
+    canvas.drawRect(0f, 632f, 190f, 720f, paint)
+    paint.color = android.graphics.Color.WHITE
+    paint.textSize = 25f
+    paint.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+    canvas.drawText("INFO KINI", 25f, 684f, paint)
+    paint.textSize = 26f
+    paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    val crawl = ticker.ifBlank { "Berita terkini • Cepat, akurat, terpercaya" }.take(76)
+    canvas.drawText(crawl, 218f, 684f, paint)
+    return bitmap
 }
 
 @Composable
