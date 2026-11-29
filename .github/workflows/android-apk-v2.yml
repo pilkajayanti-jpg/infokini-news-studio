@@ -6,6 +6,10 @@ on:
   push:
     branches: [ studio-v2 ]
 
+concurrency:
+  group: infokini-studio-v2-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
