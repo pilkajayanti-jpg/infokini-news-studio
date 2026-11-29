@@ -8,6 +8,7 @@ class VideoClipEditingRulesTest {
     @Test fun acceptsValidOpenEndedAndBoundedRanges() {
         assertTrue(isValidVideoClipRange(0L, 0L, 120_000L))
         assertTrue(isValidVideoClipRange(5L, 15L, 120_000L))
+        assertTrue(isValidVideoClipRange(120L, 0L, 120_500L))
         assertTrue(isValidVideoClipRange(0L, 0L, 0L))
     }
 
