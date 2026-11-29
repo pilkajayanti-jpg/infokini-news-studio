@@ -419,7 +419,7 @@ private fun LiveScreen(
                     try { (stream.videoSource as? Camera2Source)?.switchCamera(); frontCamera = !frontCamera }
                     catch (error: Exception) { streamStatus = "Gagal mengganti kamera: ${error.message}" }
                 }, modifier = Modifier.weight(1f)) { Text(if (frontCamera) "Kamera belakang" else "Kamera depan") }
-                OutlinedButton(onClick = { logoPicker.launch("image/*") }, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = { logoPicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
                     Text(if (logoUri == null) "Pilih logo" else "Ganti logo")
                 }
             }
@@ -1153,15 +1153,37 @@ private fun exportVideoWithNewsOverlay(
 @Composable
 private fun PhotoStudioScreen() {
     val context = LocalContext.current
-    var imageUri by remember { mutableStateOf<Uri?>(null) }
-    var logoUri by remember { mutableStateOf<Uri?>(null) }
-    var caption by remember { mutableStateOf("INFO KINI") }
-    var subheading by remember { mutableStateOf("BERPIKIR TAJAM, MENGUNGKAP KEBENARAN") }
-    var format by remember { mutableStateOf("4:5") }
-    var photoFilter by remember { mutableStateOf("Asli") }
-    var status by remember { mutableStateOf("Pilih foto untuk membuat poster berita.") }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { imageUri = it }
-    val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { logoUri = it }
+    val prefs = remember(context) { context.getSharedPreferences("infokini_photo_studio_v2", android.content.Context.MODE_PRIVATE) }
+    var imageUri by remember(context) { mutableStateOf(prefs.getString("image_uri", null)?.let(Uri::parse)) }
+    var logoUri by remember(context) { mutableStateOf(prefs.getString("logo_uri", null)?.let(Uri::parse)) }
+    var caption by remember(context) { mutableStateOf(prefs.getString("caption", "INFO KINI").orEmpty()) }
+    var subheading by remember(context) { mutableStateOf(prefs.getString("subheading", "BERPIKIR TAJAM, MENGUNGKAP KEBENARAN").orEmpty()) }
+    var format by remember(context) { mutableStateOf(prefs.getString("format", "4:5").orEmpty()) }
+    var photoFilter by remember(context) { mutableStateOf(prefs.getString("filter", "Asli").orEmpty()) }
+    var status by remember { mutableStateOf("Proyek poster tersimpan otomatis di perangkat.") }
+    LaunchedEffect(imageUri, logoUri, caption, subheading, format, photoFilter) {
+        prefs.edit()
+            .putString("image_uri", imageUri?.toString())
+            .putString("logo_uri", logoUri?.toString())
+            .putString("caption", caption)
+            .putString("subheading", subheading)
+            .putString("format", format)
+            .putString("filter", photoFilter)
+            .apply()
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        if (picked != null) {
+            try { context.contentResolver.takePersistableUriPermission(picked, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
+            imageUri = picked
+            status = "Foto dipilih. Perubahan poster akan tersimpan otomatis."
+        }
+    }
+    val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        if (picked != null) {
+            try { context.contentResolver.takePersistableUriPermission(picked, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
+            logoUri = picked
+        }
+    }
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { destination ->
         val source = imageUri
         if (source != null && destination != null) exportNewsPoster(context, source, destination, caption, subheading, logoUri, format, photoFilter) { status = it }
@@ -1169,7 +1191,7 @@ private fun PhotoStudioScreen() {
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("PHOTO STUDIO", color = Cyan, fontWeight = FontWeight.Black, fontSize = 20.sp)
         Text("Buat poster berita InfoKini dari foto galeri dengan judul, subjudul, logo, dan format media sosial.", color = Muted, fontSize = 12.sp)
-        Button(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (imageUri == null) "Pilih foto dari HP" else "Ganti foto") }
+        Button(onClick = { picker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (imageUri == null) "Pilih foto dari HP" else "Ganti foto") }
         if (imageUri != null) {
             AndroidView(
                 factory = { ctx -> ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setImageURI(imageUri) } },
