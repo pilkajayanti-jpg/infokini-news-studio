@@ -94,6 +94,7 @@ private fun InfoKiniApp() {
     var photoSaturation by remember { mutableFloatStateOf(prefs.getFloat("photo_saturation", 1f)) }
     var photoRotation by remember { mutableFloatStateOf(prefs.getFloat("photo_rotation", 0f)) }
     var music by remember { mutableStateOf<Uri?>(null) }
+    var timelineVideos by remember { mutableStateOf(prefs.getString("timeline_videos", "").orEmpty().split("\\n").filter { it.isNotBlank() }.map(Uri::parse)) }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var searchStatus by remember { mutableStateOf("Cari judul berita dari Google News RSS. Baca sumber asli sebelum digunakan.") }
     var presenter by remember { mutableStateOf("Presenter perempuan") }
@@ -110,12 +111,16 @@ private fun InfoKiniApp() {
         prefs.edit().putString("headline", headline).putString("ticker", ticker)
             .putString("script", script).putString("topic", topic).putString("source_a", sourceA)
             .putString("source_b", sourceB).putString("template", template)
-            .putString("video", video?.toString()).putString("photo", photo?.toString())
+            .putString("video", video?.toString()).putString("photo", photo?.toString()).putString("timeline_videos", timelineVideos.joinToString("\\n") { it.toString() })
             .putFloat("photo_brightness", photoBrightness).putFloat("photo_contrast", photoContrast)
             .putFloat("photo_saturation", photoSaturation).putFloat("photo_rotation", photoRotation).apply()
     }
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }; video = it }
+    }
+    val pickTimelineVideos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        timelineVideos = (timelineVideos + uris).distinct()
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }; photo = it }
@@ -146,6 +151,7 @@ private fun InfoKiniApp() {
                 when (page) {
                     Page.HOME -> HomePage { page = it }
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE })
+                    Page.VIDEO_TIMELINE -> VideoTimelinePage(timelineVideos, { pickTimelineVideos.launch(arrayOf("video/*")) }, { timelineVideos = it }, { first -> video = first; page = Page.VIDEO })
                     Page.PHOTO -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
                     Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
@@ -366,6 +372,37 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
     }
 }
 
+
+@Composable
+private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<Uri>) -> Unit, useFirst: (Uri) -> Unit) {
+    var status by remember { mutableStateOf("Pilih beberapa video untuk menyusun urutan paket berita.") }
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        PageHeading("RUANG PRODUKSI / 01A", "Timeline & Klip", "Susun urutan materi video sebelum proses penyuntingan.")
+        CardBlock {
+            Text("DAFTAR KLIP • ${clips.size}", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            if (clips.isEmpty()) Text("Belum ada klip. Impor beberapa video dari perangkat.", color = Muted, fontSize = 12.sp)
+            clips.forEachIndexed { index, uri ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("KLIP ${index + 1}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(uri.lastPathSegment ?: uri.toString(), color = Muted, fontSize = 10.sp, maxLines = 2)
+                    }
+                    OutlinedButton(onClick = { if (index > 0) update(clips.toMutableList().apply { add(index - 1, removeAt(index)) }) }, enabled = index > 0) { Text("↑") }
+                    OutlinedButton(onClick = { if (index < clips.lastIndex) update(clips.toMutableList().apply { add(index + 1, removeAt(index)) }) }, enabled = index < clips.lastIndex) { Text("↓") }
+                    OutlinedButton(onClick = { update(clips.filterIndexed { i, _ -> i != index }) }) { Text("×") }
+                }
+                HorizontalDivider(color = Color(0xFF29486B))
+            }
+            ActionButton("＋ TAMBAH BEBERAPA VIDEO", pick, true)
+            ActionButton("GUNAKAN KLIP PERTAMA DI EDITOR", { clips.firstOrNull()?.let(useFirst) }, enabled = clips.isNotEmpty())
+            Text(status, color = Muted, fontSize = 11.sp)
+        }
+        CardBlock {
+            Text("STATUS MESIN TIMELINE", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("Daftar klip dan urutannya tersimpan otomatis di perangkat. Penggabungan/render multi-klip, pemotongan per klip, transisi, dan track overlay masih perlu diimplementasikan sebelum timeline ini dapat mengekspor satu video gabungan.", color = Gold, fontSize = 11.sp)
+        }
+    }
+}
 
 @Composable
 private fun VideoExportPage(video: Uri?) {
