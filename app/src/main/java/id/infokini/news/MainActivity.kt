@@ -394,7 +394,7 @@ private fun VideoTimelinePage(clips: List<Uri>, pick: () -> Unit, update: (List<
                 HorizontalDivider(color = Color(0xFF29486B))
             }
             ActionButton("＋ TAMBAH BEBERAPA VIDEO", pick, true)
-            ActionButton("GUNAKAN KLIP PERTAMA DI EDITOR", { clips.firstOrNull()?.let(useFirst) }, enabled = clips.isNotEmpty())
+            if (clips.isNotEmpty()) ActionButton("GUNAKAN KLIP PERTAMA DI EDITOR", { clips.firstOrNull()?.let(useFirst) })
             Text(status, color = Muted, fontSize = 11.sp)
         }
         CardBlock {
