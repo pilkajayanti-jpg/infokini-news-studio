@@ -21,6 +21,10 @@ import android.widget.VideoView
 import android.media.MediaMetadataRetriever
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.CanvasOverlay
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.transformer.Effects
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Transformer
 import java.io.File
@@ -145,8 +149,9 @@ private fun InfoKiniApp() {
                 }
                 when (page) {
                     Page.HOME -> HomePage { page = it }
-                    Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE })
-                    Page.PHOTO -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
+                    Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE }, { page = Page.VIDEO_EXPORT })
+                    Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
+                    Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
                     Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
                         scope.launch {
@@ -255,10 +260,10 @@ private fun StudioModulePage(page: Page) {
         Text("DAFTAR FITUR", color = Accent, fontWeight = FontWeight.Black, fontSize = 12.sp)
         module.third.forEachIndexed { index, item ->
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("\${index + 1}.", color = Accent, fontWeight = FontWeight.Bold)
+                Text("${index + 1}.", color = Accent, fontWeight = FontWeight.Bold)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(item, color = Color.White, fontSize = 12.sp)
-                    Text("Ruang fitur dirancang • implementasi dan pengujian bertahap", color = Gold, fontSize = 9.sp)
+                    Text("Rencana pengembangan — belum tersedia sebagai fitur aktif", color = Gold, fontSize = 9.sp)
                 }
             }
             if (index != module.third.lastIndex) HorizontalDivider(color = Color(0xFF29486B))
@@ -301,74 +306,197 @@ private fun ActionButton(label: String, click: () -> Unit, primary: Boolean = fa
 }
 
 @Composable
-private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: String, onTicker: (String) -> Unit, script: String, onScript: (String) -> Unit, video: Uri?, pickVideo: () -> Unit, music: Uri?, pickMusic: () -> Unit, template: String, openTemplates: () -> Unit) {
+private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: String, onTicker: (String) -> Unit, script: String, onScript: (String) -> Unit, video: Uri?, pickVideo: () -> Unit, music: Uri?, pickMusic: () -> Unit, template: String, openTemplates: () -> Unit, openExport: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        PageHeading("RUANG PRODUKSI / 01", "Editor Video", "Materi, naskah, identitas tayangan, dan audio.")
+        PageHeading("RUANG PRODUKSI / 01", "Studio TV InfoKini", "Susun tampilan siaran seperti paket berita televisi.")
         CardBlock {
-            Text("MATERI VIDEO", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            if (video == null) Text("Belum ada video dipilih", color = Muted, modifier = Modifier.fillMaxWidth().background(Navy, RoundedCornerShape(10.dp)).padding(24.dp))
-            else AndroidView(
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("MONITOR PROGRAM • 16:9", color = Accent, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                Text("INFO KINI NEWS", color = Gold, fontWeight = FontWeight.Black, fontSize = 10.sp)
+            }
+            AndroidView(
                 factory = { ctx ->
+                    val density = ctx.resources.displayMetrics.density
                     val frame = FrameLayout(ctx).apply { setBackgroundColor(android.graphics.Color.BLACK) }
                     val player = VideoView(ctx).apply {
+                        tag = video?.toString()
                         setVideoURI(video)
                         setOnPreparedListener { media -> media.isLooping = true; start() }
                     }
                     frame.addView(player, FrameLayout.LayoutParams(-1, -1))
-                    val titleView = TextView(ctx).apply {
+                    val header = TextView(ctx).apply {
+                        text = "INFO KINI  •  NEWS STUDIO"
                         setTextColor(android.graphics.Color.WHITE)
-                        textSize = 15f
+                        textSize = 13f
                         setTypeface(null, android.graphics.Typeface.BOLD)
-                        setPadding(12, 9, 12, 9)
-                        setBackgroundColor(android.graphics.Color.argb(210, 150, 20, 35))
+                        setPadding((12*density).toInt(), (8*density).toInt(), (12*density).toInt(), (8*density).toInt())
+                        setBackgroundColor(android.graphics.Color.argb(225, 7, 20, 46))
                     }
-                    frame.addView(titleView, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+                    frame.addView(header, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+                    val lowerThird = TextView(ctx).apply {
+                        setTextColor(android.graphics.Color.WHITE)
+                        textSize = 16f
+                        maxLines = 2
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setPadding((12*density).toInt(), (9*density).toInt(), (12*density).toInt(), (9*density).toInt())
+                        setBackgroundColor(android.graphics.Color.rgb(157, 24, 39))
+                    }
+                    val lowerParams = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
+                        bottomMargin = (39*density).toInt()
+                    }
+                    frame.addView(lowerThird, lowerParams)
                     val tickerView = TextView(ctx).apply {
                         setTextColor(android.graphics.Color.WHITE)
                         textSize = 12f
-                        setPadding(12, 10, 12, 10)
-                        setBackgroundColor(android.graphics.Color.argb(225, 7, 20, 46))
+                        setSingleLine(true)
+                        ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+                        marqueeRepeatLimit = -1
+                        isSelected = true
+                        setPadding((12*density).toInt(), (10*density).toInt(), (12*density).toInt(), (10*density).toInt())
+                        setBackgroundColor(android.graphics.Color.argb(245, 7, 16, 34))
                         gravity = Gravity.CENTER_VERTICAL
                     }
                     frame.addView(tickerView, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
-                    frame.tag = Pair(titleView, tickerView)
+                    frame.tag = listOf(header, lowerThird, tickerView)
                     frame
                 },
                 update = { frame ->
-                    val labels = frame.tag as? Pair<*, *>
-                    (labels?.first as? TextView)?.text = headline.ifBlank { "INFO KINI • infokini.news" }
-                    (labels?.second as? TextView)?.text = ticker.ifBlank { "INFO TERKINI • infokini.news" }
+                    val player = frame.getChildAt(0) as? VideoView
+                    if (player != null && player.tag != video?.toString()) {
+                        player.tag = video?.toString()
+                        if (video != null) {
+                            player.setVideoURI(video)
+                            player.setOnPreparedListener { media -> media.isLooping = true; player.start() }
+                        } else player.stopPlayback()
+                    }
+                    val labels = frame.tag as? List<*>
+                    (labels?.getOrNull(0) as? TextView)?.text = "INFO KINI  •  NEWS STUDIO  •  infokini.news"
+                    (labels?.getOrNull(1) as? TextView)?.text = headline.ifBlank { "JUDUL BERITA TAMPIL DI SINI" }
+                    (labels?.getOrNull(2) as? TextView)?.apply {
+                        text = ticker.ifBlank { "INFO TERKINI • infokini.news • INFORMASI UNTUK MASYARAKAT" }
+                        isSelected = true
+                    }
+                    val lowerColor = when (template) {
+                        "Breaking News" -> android.graphics.Color.rgb(184, 22, 36)
+                        "Liputan Desa" -> android.graphics.Color.rgb(25, 91, 69)
+                        "Olahraga" -> android.graphics.Color.rgb(31, 69, 126)
+                        "Wawancara" -> android.graphics.Color.rgb(76, 53, 116)
+                        else -> android.graphics.Color.rgb(157, 24, 39)
+                    }
+                    (labels?.getOrNull(1) as? TextView)?.setBackgroundColor(lowerColor)
                 },
-                modifier = Modifier.fillMaxWidth().height(205.dp).background(Color.Black)
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f/9f).background(Color.Black)
             )
-            ActionButton("＋ PILIH VIDEO", pickVideo, true)
+            if (video == null) Text("Pilih video sumber. Grafis judul dan ticker akan ditampilkan di atas monitor pratinjau.", color = Muted, fontSize = 11.sp)
+            ActionButton("＋ PILIH VIDEO SUMBER", pickVideo, true)
         }
         CardBlock {
-            Text("IDENTITAS BERITA", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            EditField("Judul berita", headline, onHeadline, "Masukkan judul utama")
-            EditField("Running text / ticker", ticker, onTicker, "Informasi berjalan di bagian bawah")
-            Text("Template aktif: " + template, color = Muted, fontSize = 11.sp)
-            ActionButton("GANTI TEMPLATE", openTemplates)
+            Text("IDENTITAS SIARAN", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            EditField("Judul utama / headline TV", headline, onHeadline, "Contoh: WARGA CIADEG GELAR KEGIATAN BUDAYA")
+            Text("Judul yang diketik langsung diperbarui pada lower-third monitor di atas.", color = Muted, fontSize = 10.sp)
+            EditField("Running text / ticker", ticker, onTicker, "Tulis informasi yang berjalan di bawah layar")
+            Text("Ticker menggunakan marquee berjalan pada monitor pratinjau.", color = Muted, fontSize = 10.sp)
+            Text("Paket grafis aktif: " + template, color = Muted, fontSize = 11.sp)
+            ActionButton("GANTI PAKET GRAFIS / TEMPLATE", openTemplates)
         }
         CardBlock {
             Text("NASKAH PRESENTER", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            EditField("Isi naskah", script, onScript, "Tulis naskah berita untuk dibacakan")
+            EditField("Naskah berita", script, onScript, "Tulis naskah untuk dibacakan presenter")
+            Text("Pembacaan naskah tersedia melalui menu Presenter & Narator menggunakan TTS Android.", color = Muted, fontSize = 10.sp)
         }
         CardBlock {
-            Text("AUDIO LATAR", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text(if (music == null) "Belum ada musik latar dipilih" else "Musik: " + music.lastPathSegment, color = Muted, fontSize = 11.sp)
-            ActionButton("PILIH MUSIK", pickMusic)
+            Text("AUDIO PROGRAM", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(if (music == null) "Belum ada musik latar dipilih" else "Musik terpilih: " + music.lastPathSegment, color = Muted, fontSize = 11.sp)
+            ActionButton("PILIH MUSIK LATAR", pickMusic)
         }
         CardBlock {
-            Text("MESIN EKSPOR", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("Ekspor MP4 dan timeline multi-klip akan dibangun setelah fondasi navigasi dan penyimpanan proyek ini lolos build. Pratinjau sekarang memutar klip sumber.", color = Gold, fontSize = 11.sp)
+            Text("RENDER & EKSPOR", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("Buka mesin ekspor untuk memotong klip sumber dan menyimpan MP4. Grafis overlay dan mixing musik pada file hasil masih perlu tahap implementasi berikutnya.", color = Gold, fontSize = 11.sp)
+            ActionButton("BUKA PENGATURAN EKSPOR MP4", openExport, true)
         }
     }
 }
 
+@UnstableApi
+private class InfoKiniBroadcastOverlay(
+    private val headline: String,
+    private val ticker: String,
+    private val template: String
+) : CanvasOverlay(true) {
+    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    }
+    private val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    }
+    private val tickerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
+    private val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    }
+    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tickerBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.rgb(5, 16, 35)
+    }
+    private val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.argb(220, 5, 20, 44)
+    }
 
+    override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
+        val width = canvas.width.toFloat()
+        val height = canvas.height.toFloat()
+        if (width <= 0f || height <= 0f) return
+        val scale = width / 1280f
+        val lowerHeight = 142f * scale
+        val tickerHeight = 58f * scale
+        val lowerTop = height - lowerHeight - tickerHeight
+        val tickerTop = height - tickerHeight
+        val lowerColor = when (template) {
+            "Breaking News" -> android.graphics.Color.rgb(184, 22, 36)
+            "Liputan Desa" -> android.graphics.Color.rgb(25, 91, 69)
+            "Olahraga" -> android.graphics.Color.rgb(31, 69, 126)
+            "Wawancara" -> android.graphics.Color.rgb(76, 53, 116)
+            else -> android.graphics.Color.rgb(157, 24, 39)
+        }
+        backgroundPaint.color = lowerColor
+        canvas.drawRect(0f, lowerTop, width, tickerTop, backgroundPaint)
+        canvas.drawRect(0f, tickerTop, width, height, tickerBackgroundPaint)
+        canvas.drawRect(0f, 0f, width, 48f * scale, headerPaint)
+
+        brandPaint.textSize = 25f * scale
+        titlePaint.textSize = 44f * scale
+        smallPaint.textSize = 22f * scale
+        tickerPaint.textSize = 27f * scale
+        canvas.drawText("INFO KINI  •  NEWS STUDIO  •  infokini.news", 24f * scale, 33f * scale, brandPaint)
+        canvas.drawText("BERITA TERKINI", 26f * scale, lowerTop + 34f * scale, smallPaint)
+
+        val cleanHeadline = headline.ifBlank { "INFO TERKINI DARI INFO KINI NEWS" }
+        val maxChars = 54
+        val firstLine = cleanHeadline.take(maxChars)
+        val secondLine = cleanHeadline.drop(maxChars).take(maxChars)
+        canvas.drawText(firstLine, 26f * scale, lowerTop + 88f * scale, titlePaint)
+        if (secondLine.isNotBlank()) canvas.drawText(secondLine, 26f * scale, lowerTop + 132f * scale, titlePaint)
+
+        val tickerText = "   " + ticker.ifBlank { "INFO TERKINI • infokini.news • INFORMASI UNTUK MASYARAKAT" } + "     •     "
+        val textWidth = tickerPaint.measureText(tickerText).coerceAtLeast(1f)
+        val travel = (presentationTimeUs / 1_000_000f * 115f * scale) % textWidth
+        var x = width - travel
+        while (x > -textWidth) x -= textWidth
+        while (x < width) {
+            canvas.drawText(tickerText, x, tickerTop + 39f * scale, tickerPaint)
+            x += textWidth
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
 @Composable
-private fun VideoExportPage(video: Uri?) {
+private fun VideoExportPage(video: Uri?, headline: String, ticker: String, template: String) {
     val context = LocalContext.current
     var durationMs by remember(video) { mutableLongStateOf(0L) }
     var startMs by remember(video) { mutableFloatStateOf(0f) }
@@ -429,7 +557,9 @@ private fun VideoExportPage(video: Uri?) {
                         .setEndPositionMs(endMs.toLong())
                         .build()
                     val item = MediaItem.Builder().setUri(video).setClippingConfiguration(clipping).build()
-                    val edited = EditedMediaItem.Builder(item).build()
+                    val broadcastOverlay = InfoKiniBroadcastOverlay(headline, ticker, template)
+                    val effects = Effects(emptyList(), listOf(OverlayEffect(listOf(broadcastOverlay))))
+                    val edited = EditedMediaItem.Builder(item).setEffects(effects).build()
                     val listener = object : Transformer.Listener {
                         override fun onCompleted(composition: androidx.media3.transformer.Composition, exportResult: androidx.media3.transformer.ExportResult) {
                             try {
@@ -565,7 +695,7 @@ private fun PhotoPage(
                 }, true)
             }
             ActionButton("＋ PILIH FOTO", pick, true)
-            Text("Penyesuaian tampil di pratinjau dan tersimpan pada proyek. Ekspor poster final belum diaktifkan.", color = Gold, fontSize = 11.sp)
+            Text("Penyesuaian berlaku pada sesi editor ini. Ekspor JPG menyimpan hasil ke Galeri; proyek belum tersimpan permanen.", color = Gold, fontSize = 11.sp)
         }
     }
 }
