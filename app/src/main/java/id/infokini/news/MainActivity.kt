@@ -151,7 +151,7 @@ private fun InfoKiniApp() {
                     Page.HOME -> HomePage { page = it }
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE }, { page = Page.VIDEO_EXPORT })
                     Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
-                    Page.PHOTO -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
+                    Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
                     Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
                         scope.launch {
@@ -260,10 +260,10 @@ private fun StudioModulePage(page: Page) {
         Text("DAFTAR FITUR", color = Accent, fontWeight = FontWeight.Black, fontSize = 12.sp)
         module.third.forEachIndexed { index, item ->
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("\${index + 1}.", color = Accent, fontWeight = FontWeight.Bold)
+                Text("${index + 1}.", color = Accent, fontWeight = FontWeight.Bold)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(item, color = Color.White, fontSize = 12.sp)
-                    Text("Ruang fitur dirancang • implementasi dan pengujian bertahap", color = Gold, fontSize = 9.sp)
+                    Text("Rencana pengembangan — belum tersedia sebagai fitur aktif", color = Gold, fontSize = 9.sp)
                 }
             }
             if (index != module.third.lastIndex) HorizontalDivider(color = Color(0xFF29486B))
