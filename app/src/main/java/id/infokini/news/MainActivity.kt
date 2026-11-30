@@ -695,7 +695,7 @@ private fun PhotoPage(
                 }, true)
             }
             ActionButton("＋ PILIH FOTO", pick, true)
-            Text("Penyesuaian tampil di pratinjau dan tersimpan pada proyek. Ekspor poster final belum diaktifkan.", color = Gold, fontSize = 11.sp)
+            Text("Penyesuaian berlaku pada sesi editor ini. Ekspor JPG menyimpan hasil ke Galeri; proyek belum tersimpan permanen.", color = Gold, fontSize = 11.sp)
         }
     }
 }
