@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import id.infokini.news.data.model.SharedStudioBus
+import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,11 +95,13 @@ private enum class TvStudioTemplate(
  * agar hasil ekspor konsisten dan tidak mengklaim merekam siaran langsung.
  */
 @Composable
-fun TvStudioScreen() {
+fun TvStudioScreen(sharedBus: SharedStudioBus? = null) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var headline by remember { mutableStateOf("") }
+    val approvedNews by (sharedBus?.approvedNews ?: remember { kotlinx.coroutines.flow.MutableStateFlow<id.infokini.news.data.model.ApprovedBroadcastNews?>(null) }).collectAsState()
+    LaunchedEffect(approvedNews) { approvedNews?.let { headline = it.headline; location = it.subtitle } }
     var location by remember { mutableStateOf("") }
     var runningText by remember { mutableStateOf("") }
     var selectedTemplate by remember { mutableStateOf(TvStudioTemplate.MAIN) }
