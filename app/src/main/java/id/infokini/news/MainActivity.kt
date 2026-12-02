@@ -769,7 +769,7 @@ private fun PhotoPage(
                 }
                 val blockHeight = layout.height + horizontalPadding
                 val top = (output.height - blockHeight - horizontalPadding).coerceAtLeast(0f)
-                val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(205, 7, 20, 46) }
+                val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).also { paint -> paint.color = android.graphics.Color.argb(205, 7, 20, 46) }
                 outputCanvas.drawRect(0f, top, output.width.toFloat(), output.height.toFloat(), backgroundPaint)
                 outputCanvas.save()
                 outputCanvas.translate(horizontalPadding, top + horizontalPadding * 0.45f)
