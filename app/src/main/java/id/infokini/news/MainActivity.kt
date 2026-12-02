@@ -12,6 +12,8 @@ import id.infokini.news.feature.tts.TtsScreen
 import id.infokini.news.feature.tts.TtsViewModel
 
 import id.infokini.news.feature.tvstudio.TvStudioScreen
+import id.infokini.news.feature.video.VideoEditorScreen
+import id.infokini.news.feature.video.VideoEditorViewModel
 
 import android.content.Context
 import android.Manifest
@@ -108,6 +110,22 @@ private fun InfoKiniApp() {
     val aiViewModel: AiNewsViewModel = viewModel(factory = aiFactory)
     val ttsFactory = remember(context, studioBus) { TtsViewModelFactory(context.applicationContext, studioBus) }
     val ttsViewModel: TtsViewModel = viewModel(factory = ttsFactory)
+    val videoEditorFactory = remember(context, studioBus) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(VideoEditorViewModel::class.java)) {
+                    return VideoEditorViewModel(
+                        context.applicationContext,
+                        MediaExportManager(context.applicationContext),
+                        studioBus
+                    ) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
+            }
+        }
+    }
+    val videoEditorViewModel: VideoEditorViewModel = viewModel(factory = videoEditorFactory)
     val narrationUri by studioBus.narrationAudio.collectAsState()
     LaunchedEffect(Unit) {
         aiViewModel.updateBackendUrl(prefs.getString("ai_backend_url", "").orEmpty())
@@ -176,7 +194,9 @@ private fun InfoKiniApp() {
                 }
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (page == Page.VIDEO) {
+                VideoEditorScreen(videoEditorViewModel)
+            } else Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("INFO KINI", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
@@ -250,7 +270,7 @@ private fun InfoKiniApp() {
                             }
                         }
                     )
-                    Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE }, { page = Page.VIDEO_EXPORT })
+                    Page.VIDEO -> VideoEditorScreen(videoEditorViewModel)
                     Page.TV_STUDIO -> TvStudioScreen(studioBus)
                     Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
                     Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoHeadline, { photoHeadline = it }, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
