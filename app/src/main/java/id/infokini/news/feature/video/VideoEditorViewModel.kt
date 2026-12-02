@@ -46,6 +46,7 @@ data class VideoEditorUiState(
     val selectedResolution: VideoResolution = VideoResolution.HD_720P,
     val supports1080p: Boolean = false,
     val isExporting: Boolean = false,
+    val exportedFile: java.io.File? = null,
     val statusMessage: String? = null
 ) {
     val totalTimelineDurationMs: Long
@@ -340,6 +341,8 @@ class VideoEditorViewModel(
             _uiState.update { it.copy(statusMessage = "Impor minimal 1 klip video.") }
             return
         }
+        _uiState.value.exportedFile?.delete()
+        _uiState.update { it.copy(exportedFile = null) }
         val tempOut = runCatching {
             exportManager.createTempFile("infokini_capcut_render", ".mp4")
         }.getOrElse { error ->
@@ -372,18 +375,12 @@ class VideoEditorViewModel(
             narrationVolume = state.narrationVolume,
             outputFile = tempOut,
             onCompleted = { file ->
-                viewModelScope.launch {
-                    val saved = exportManager.saveVideoFileToGallery(file)
-                    file.delete()
-                    _uiState.update {
-                        it.copy(
-                            isExporting = false,
-                            statusMessage = saved.fold(
-                                onSuccess = { uri -> "Video MP4 berhasil diekspor: $uri" },
-                                onFailure = { err -> "Gagal menyimpan MP4: ${err.message}" }
-                            )
-                        )
-                    }
+                _uiState.update {
+                    it.copy(
+                        isExporting = false,
+                        exportedFile = file,
+                        statusMessage = "Render MP4 selesai. Video siap ditinjau; simpan ke galeri hanya jika Anda memilihnya."
+                    )
                 }
             },
             onError = { message ->
@@ -391,6 +388,22 @@ class VideoEditorViewModel(
                 _uiState.update { it.copy(isExporting = false, statusMessage = message) }
             }
         )
+    }
+
+    fun saveExportedVideoToGallery() {
+        val file = _uiState.value.exportedFile ?: run {
+            _uiState.update { it.copy(statusMessage = "Belum ada video hasil ekspor.") }
+            return
+        }
+        viewModelScope.launch {
+            val saved = exportManager.saveVideoFileToGallery(file)
+            _uiState.update {
+                it.copy(statusMessage = saved.fold(
+                    onSuccess = { uri -> "Video berhasil disimpan ke galeri: $uri" },
+                    onFailure = { err -> "Gagal menyimpan video: ${err.message}" }
+                ))
+            }
+        }
     }
 
     fun cancelExport() {
