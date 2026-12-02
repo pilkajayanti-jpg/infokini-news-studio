@@ -1,5 +1,9 @@
 package id.infokini.news.feature.video
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -96,6 +100,12 @@ import java.util.Locale
 fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val savePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) viewModel.saveExportedVideoToGallery()
+        else Toast.makeText(context, "Izin penyimpanan diperlukan untuk menyimpan video di Galeri.", Toast.LENGTH_LONG).show()
+    }
 
     val exoPlayer = remember { ExoPlayer.Builder(context).build() }
     DisposableEffect(Unit) {
@@ -410,7 +420,15 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                     }
                     if (state.exportedFile != null) {
                         OutlinedButton(
-                            onClick = { viewModel.saveExportedVideoToGallery() },
+                            onClick = {
+                                if (android.os.Build.VERSION.SDK_INT <= 28 &&
+                                    context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    savePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                } else {
+                                    viewModel.saveExportedVideoToGallery()
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.Save, null); Spacer(Modifier.width(6.dp)); Text("Simpan ke Galeri (Opsional)")
