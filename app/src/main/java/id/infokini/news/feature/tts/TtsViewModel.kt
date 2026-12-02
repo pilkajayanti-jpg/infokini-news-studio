@@ -45,6 +45,7 @@ class TtsViewModel(
         manager.speakPreview(s.scriptText, s.selectedStyle, s.availableVoices.firstOrNull { it.name == s.selectedVoiceName })
     }
     fun stopPreview() = manager.stop()
+    override fun onCleared() { manager.shutdown(); super.onCleared() }
     fun saveAndAttachToVideo(attach: Boolean) {
         val s = _uiState.value
         if (s.scriptText.isBlank()) { _uiState.update { it.copy(statusMessage = "Tulis naskah terlebih dahulu.") }; return }
