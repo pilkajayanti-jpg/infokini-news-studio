@@ -96,14 +96,14 @@ private enum class TvStudioTemplate(
  * agar hasil ekspor konsisten dan tidak mengklaim merekam siaran langsung.
  */
 @Composable
-fun TvStudioScreen(sharedBus: SharedStudioBus? = null) {
+fun TvStudioScreen(sharedBus: SharedStudioBus) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var headline by remember { mutableStateOf("") }
-    val approvedNews by (sharedBus?.approvedNews ?: remember { kotlinx.coroutines.flow.MutableStateFlow<id.infokini.news.data.model.ApprovedBroadcastNews?>(null) }).collectAsState()
-    LaunchedEffect(approvedNews) { approvedNews?.let { headline = it.headline; location = it.subtitle } }
     var location by remember { mutableStateOf("") }
+    val approvedNews by sharedBus.approvedNews.collectAsState()
+    LaunchedEffect(approvedNews) { approvedNews?.let { headline = it.headline; location = it.subtitle } }
     var runningText by remember { mutableStateOf("") }
     var selectedTemplate by remember { mutableStateOf(TvStudioTemplate.MAIN) }
     var showClock by remember { mutableStateOf(true) }
