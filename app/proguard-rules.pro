@@ -1,0 +1,6 @@
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class id.infokini.news.data.model.** { *; }
+-dontwarn com.pedro.**
+-keep class com.pedro.** { *; }
+-keep class androidx.media3.** { *; }
