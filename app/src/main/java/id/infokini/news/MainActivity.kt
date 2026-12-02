@@ -1,5 +1,7 @@
 package id.infokini.news
 
+import id.infokini.news.feature.tvstudio.TvStudioScreen
+
 import android.content.Context
 import android.Manifest
 import android.content.ContentValues
@@ -78,7 +80,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { HOME, PROJECTS, MEDIA, VIDEO, VIDEO_TIMELINE, VIDEO_AUDIO, VIDEO_SUBTITLE, VIDEO_EXPORT, PHOTO, PHOTO_DESIGN, PHOTO_EXPORT, TEMPLATE, EDITORIAL, NEWS_SOURCES, NEWS_DRAFTS, PRESENTER, PRESENTER_AVATAR, VOICE_LIBRARY, SPORTS, GRAPHICS, LIVE, LIVE_SETUP, SETTINGS, HELP }
+private enum class Page { HOME, PROJECTS, MEDIA, VIDEO, TV_STUDIO, VIDEO_TIMELINE, VIDEO_AUDIO, VIDEO_SUBTITLE, VIDEO_EXPORT, PHOTO, PHOTO_DESIGN, PHOTO_EXPORT, TEMPLATE, EDITORIAL, NEWS_SOURCES, NEWS_DRAFTS, PRESENTER, PRESENTER_AVATAR, VOICE_LIBRARY, SPORTS, GRAPHICS, LIVE, LIVE_SETUP, SETTINGS, HELP }
 
 @Composable
 private fun InfoKiniApp() {
@@ -221,6 +223,7 @@ private fun InfoKiniApp() {
                         }
                     )
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE }, { page = Page.VIDEO_EXPORT })
+                    Page.TV_STUDIO -> TvStudioScreen()
                     Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
                     Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoHeadline, { photoHeadline = it }, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
@@ -309,6 +312,7 @@ private fun HomePage(go: (Page) -> Unit) {
             Triple("PROYEK SAYA", "Buat, buka, dan lanjutkan proyek berita", Page.PROJECTS),
             Triple("GALERI MEDIA", "Kelola video, foto, audio, dan hasil ekspor", Page.MEDIA),
             Triple("EDITOR VIDEO", "Ruang kerja utama penyuntingan video", Page.VIDEO),
+            Triple("STUDIO TV", "Kamera, latar foto, headline dan grafis siaran PNG", Page.TV_STUDIO),
             Triple("TIMELINE & KLIP", "Susun banyak klip, potong, urutkan, dan transisi", Page.VIDEO_TIMELINE),
             Triple("AUDIO & MUSIK", "Musik latar, rekaman suara, dan mixing", Page.VIDEO_AUDIO),
             Triple("TEKS & SUBTITLE", "Judul, lower third, ticker, dan subtitle", Page.VIDEO_SUBTITLE),
