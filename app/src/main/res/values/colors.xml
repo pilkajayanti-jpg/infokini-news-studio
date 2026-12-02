@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="infokini_navy">#0B162C</color>
+    <color name="infokini_navy_surface">#122240</color>
+    <color name="infokini_cyan">#06B6D4</color>
+    <color name="infokini_cyan_light">#67E8F9</color>
+    <color name="infokini_slate">#64748B</color>
+    <color name="infokini_slate_light">#E2E8F0</color>
+    <color name="infokini_alert_red">#DC2626</color>
+    <color name="infokini_white">#FFFFFF</color>
+</resources>
