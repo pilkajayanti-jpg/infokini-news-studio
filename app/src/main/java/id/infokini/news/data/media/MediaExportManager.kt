@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.database.Cursor
 import android.media.MediaCodecList
 import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileInputStream
@@ -52,10 +53,15 @@ class MediaExportManager(private val context: Context) {
     fun saveVideoFileToGallery(source: File): Result<Uri> = runCatching {
         require(source.exists() && source.length() > 0L) { "Berkas video kosong atau tidak ditemukan." }
         if (Build.VERSION.SDK_INT < 29) {
-            val directory = File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "InfoKiniStudio")
-            if (!directory.exists() && !directory.mkdirs()) error("Folder video tidak dapat dibuat.")
+            check(context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                "Izin penyimpanan belum diberikan."
+            }
+            val movies = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
+            val directory = File(movies, "InfoKiniStudio")
+            if (!directory.exists() && !directory.mkdirs()) error("Folder Movies/InfoKiniStudio tidak dapat dibuat.")
             val target = File(directory, "InfoKini_Video_${System.currentTimeMillis()}.mp4")
             source.copyTo(target, overwrite = true)
+            MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf("video/mp4"), null)
             Uri.fromFile(target)
         } else {
             val values = ContentValues().apply {
