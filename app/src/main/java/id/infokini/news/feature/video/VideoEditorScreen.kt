@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VolumeOff
@@ -412,7 +413,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                             onClick = { viewModel.saveExportedVideoToGallery() },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.SaveAlt, null); Spacer(Modifier.width(6.dp)); Text("Simpan ke Galeri (Opsional)")
+                            Icon(Icons.Default.Save, null); Spacer(Modifier.width(6.dp)); Text("Simpan ke Galeri (Opsional)")
                         }
                     }
                 }
