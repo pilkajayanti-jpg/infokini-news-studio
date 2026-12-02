@@ -441,8 +441,9 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
     }
 }
 
-private fun mapToTvTemplate(tpl: InfoKiniTvNewsTemplate): TvTemplate = when (tpl) {
-    InfoKiniTvNewsTemplate.TANPA_TEMPLATE, InfoKiniTvNewsTemplate.TV_BERITA_UTAMA -> TvTemplate.BERITA_UTAMA
+private fun mapToTvTemplate(tpl: InfoKiniTvNewsTemplate): TvTemplate? = when (tpl) {
+    InfoKiniTvNewsTemplate.TANPA_TEMPLATE -> null
+    InfoKiniTvNewsTemplate.TV_BERITA_UTAMA -> TvTemplate.BERITA_UTAMA
     InfoKiniTvNewsTemplate.TV_BREAKING_NEWS -> TvTemplate.BREAKING_NEWS
     InfoKiniTvNewsTemplate.TV_LAPORAN_LANGSUNG -> TvTemplate.LAPORAN_LANGSUNG
     InfoKiniTvNewsTemplate.TV_BERITA_DAERAH -> TvTemplate.BERITA_DAERAH
