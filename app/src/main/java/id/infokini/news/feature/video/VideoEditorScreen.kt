@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -57,11 +58,14 @@ import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +104,11 @@ import java.util.Locale
 fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    var showExportPreview by remember { mutableStateOf(false) }
+    val exportPreviewPlayer = remember { ExoPlayer.Builder(context).build() }
+    DisposableEffect(exportPreviewPlayer) {
+        onDispose { exportPreviewPlayer.release() }
+    }
     val savePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -421,6 +430,23 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                     if (state.exportedFile != null) {
                         OutlinedButton(
                             onClick = {
+                                val rendered = state.exportedFile
+                                if (rendered != null && rendered.exists()) {
+                                    exoPlayer.pause()
+                                    exportPreviewPlayer.setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(rendered)))
+                                    exportPreviewPlayer.prepare()
+                                    exportPreviewPlayer.playWhenReady = true
+                                    showExportPreview = true
+                                } else {
+                                    Toast.makeText(context, "File hasil ekspor tidak ditemukan. Silakan ekspor ulang.", Toast.LENGTH_LONG).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Tinjau / Putar Hasil Ekspor")
+                        }
+                        OutlinedButton(
+                            onClick = {
                                 if (android.os.Build.VERSION.SDK_INT <= 28 &&
                                     context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
                                 ) {
@@ -465,6 +491,28 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                 }
             }
         }
+    }
+
+    if (showExportPreview) {
+        AlertDialog(
+            onDismissRequest = {
+                exportPreviewPlayer.pause()
+                showExportPreview = false
+            },
+            title = { Text("Pratinjau Video InfoKini") },
+            text = {
+                AndroidView(
+                    factory = { ctx -> PlayerView(ctx).apply { player = exportPreviewPlayer; useController = true } },
+                    modifier = Modifier.fillMaxWidth().height(220.dp)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    exportPreviewPlayer.pause()
+                    showExportPreview = false
+                }) { Text("Tutup") }
+            }
+        )
     }
 }
 
