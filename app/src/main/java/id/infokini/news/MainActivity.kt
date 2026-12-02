@@ -1,4 +1,15 @@
 package id.infokini.news
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import id.infokini.news.data.model.SharedStudioBus
+import id.infokini.news.data.media.MediaExportManager
+import id.infokini.news.feature.ai.AiNewsRepository
+import id.infokini.news.feature.ai.AiNewsScreen
+import id.infokini.news.feature.ai.AiNewsViewModel
+import id.infokini.news.feature.tts.TtsManager
+import id.infokini.news.feature.tts.TtsScreen
+import id.infokini.news.feature.tts.TtsViewModel
 
 import id.infokini.news.feature.tvstudio.TvStudioScreen
 
@@ -87,6 +98,23 @@ private fun InfoKiniApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("infokini_v3", Context.MODE_PRIVATE) }
+    val studioBus = remember { SharedStudioBus.instance }
+    val aiFactory = remember(context, studioBus) {
+        AiNewsViewModelFactory(
+            AiNewsRepository(prefs.getString("ai_backend_url", "").orEmpty()),
+            studioBus
+        )
+    }
+    val aiViewModel: AiNewsViewModel = viewModel(factory = aiFactory)
+    val ttsFactory = remember(context, studioBus) { TtsViewModelFactory(context.applicationContext, studioBus) }
+    val ttsViewModel: TtsViewModel = viewModel(factory = ttsFactory)
+    val narrationUri by studioBus.narrationAudio.collectAsState()
+    LaunchedEffect(Unit) {
+        aiViewModel.updateBackendUrl(prefs.getString("ai_backend_url", "").orEmpty())
+    }
+    LaunchedEffect(narrationUri) {
+        narrationUri?.let { music = it }
+    }
     var page by remember { mutableStateOf(Page.HOME) }
     var headline by remember { mutableStateOf(prefs.getString("headline", "").orEmpty()) }
     var ticker by remember { mutableStateOf(prefs.getString("ticker", "").orEmpty()) }
@@ -227,15 +255,11 @@ private fun InfoKiniApp() {
                     Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
                     Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoHeadline, { photoHeadline = it }, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
-                    Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
-                        scope.launch {
-                            searchStatus = "Mengambil hasil pencarian..."
-                            try {
-                                results = getNewsHeadlines(topic)
-                                searchStatus = if (results.isEmpty()) "Tidak ada judul ditemukan." else "Ada " + results.size + " judul. Periksa isi dan sumber asli sebelum menulis."
-                            } catch (e: Exception) { searchStatus = "Pencarian gagal: " + (e.message ?: "periksa koneksi") }
-                        }
-                    }, { page = Page.VIDEO })
+                    Page.EDITORIAL -> AiNewsScreen(aiViewModel) { spoken ->
+                        ttsViewModel.updateScript(spoken)
+                        page = Page.VOICE_LIBRARY
+                    }
+                    Page.VOICE_LIBRARY -> TtsScreen(ttsViewModel)
                     Page.PRESENTER -> PresenterPage(presenter, { presenter = it }, script, { script = it }, ttsStatus) {
                         tts.setLanguage(Locale("id", "ID"))
                         tts.setSpeechRate(0.94f)
@@ -1025,5 +1049,35 @@ internal fun isValidIndependentSourcePair(first: String, second: String): Boolea
         a.isNotBlank() && b.isNotBlank() && a != b
     } catch (_: Exception) {
         false
+    }
+}
+
+private class AiNewsViewModelFactory(
+    private val repository: AiNewsRepository,
+    private val sharedBus: SharedStudioBus
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(AiNewsViewModel::class.java)) {
+            return AiNewsViewModel(repository, sharedBus) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
+    }
+}
+
+private class TtsViewModelFactory(
+    private val context: Context,
+    private val sharedBus: SharedStudioBus
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(TtsViewModel::class.java)) {
+            return TtsViewModel(
+                TtsManager(context),
+                MediaExportManager(context),
+                sharedBus
+            ) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
     }
 }
