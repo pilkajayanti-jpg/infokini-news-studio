@@ -407,6 +407,14 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                         }
                         if (state.isExporting) OutlinedButton(onClick = { viewModel.cancelExport() }) { Text("Batal") }
                     }
+                    if (state.exportedFile != null) {
+                        OutlinedButton(
+                            onClick = { viewModel.saveExportedVideoToGallery() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.SaveAlt, null); Spacer(Modifier.width(6.dp)); Text("Simpan ke Galeri (Opsional)")
+                        }
+                    }
                 }
             }
         }
