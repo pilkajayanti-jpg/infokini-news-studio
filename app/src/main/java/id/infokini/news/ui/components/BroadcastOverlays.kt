@@ -51,18 +51,18 @@ fun InfoKiniBroadcastHeaderBug(modifier: Modifier = Modifier, showClock: Boolean
 
 @Composable
 fun BroadcastLowerThirdOverlay(
-    template: TvTemplate,
+    template: TvTemplate?,
     headline: String,
     lowerThirdTitle: String,
     lowerThirdSubtitle: String,
     runningText: String,
     modifier: Modifier = Modifier
 ) {
-    val accent = Color(template.accentHex)
+    val accent = template?.let { Color(it.accentHex) } ?: Color(0xFF06B6D4)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        if (template.badgeText.isNotBlank()) {
+        if (template?.badgeText?.isNotBlank() == true) {
             Text(
-                (if (template == TvTemplate.BREAKING_NEWS || template == TvTemplate.LAPORAN_LANGSUNG) "● " else "") + template.badgeText,
+                (if (template == TvTemplate.BREAKING_NEWS || template == TvTemplate.LAPORAN_LANGSUNG) "● " else "") + template!!.badgeText,
                 color = Color.White,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
