@@ -373,7 +373,8 @@ private fun VideoPage(headline: String, onHeadline: (String) -> Unit, ticker: St
                     (labels?.getOrNull(0) as? TextView)?.text = "INFO KINI  •  NEWS STUDIO  •  infokini.news"
                     (labels?.getOrNull(1) as? TextView)?.text = headline.ifBlank { "JUDUL BERITA TAMPIL DI SINI" }
                     (labels?.getOrNull(2) as? TextView)?.apply {
-                        text = ticker.ifBlank { "INFO TERKINI • infokini.news • INFORMASI UNTUK MASYARAKAT" }
+                        text = ticker
+                        visibility = if (ticker.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
                         isSelected = true
                     }
                     val lowerColor = when (template) {
@@ -453,7 +454,8 @@ private class InfoKiniBroadcastOverlay(
         if (width <= 0f || height <= 0f) return
         val scale = width / 1280f
         val lowerHeight = 142f * scale
-        val tickerHeight = 58f * scale
+        val tickerEnabled = ticker.isNotBlank()
+        val tickerHeight = if (tickerEnabled) 58f * scale else 0f
         val lowerTop = height - lowerHeight - tickerHeight
         val tickerTop = height - tickerHeight
         val lowerColor = when (template) {
@@ -465,7 +467,7 @@ private class InfoKiniBroadcastOverlay(
         }
         backgroundPaint.color = lowerColor
         canvas.drawRect(0f, lowerTop, width, tickerTop, backgroundPaint)
-        canvas.drawRect(0f, tickerTop, width, height, tickerBackgroundPaint)
+        if (tickerEnabled) canvas.drawRect(0f, tickerTop, width, height, tickerBackgroundPaint)
         canvas.drawRect(0f, 0f, width, 48f * scale, headerPaint)
 
         brandPaint.textSize = 25f * scale
@@ -482,14 +484,16 @@ private class InfoKiniBroadcastOverlay(
         canvas.drawText(firstLine, 26f * scale, lowerTop + 88f * scale, titlePaint)
         if (secondLine.isNotBlank()) canvas.drawText(secondLine, 26f * scale, lowerTop + 132f * scale, titlePaint)
 
-        val tickerText = "   " + ticker.ifBlank { "INFO TERKINI • infokini.news • INFORMASI UNTUK MASYARAKAT" } + "     •     "
-        val textWidth = tickerPaint.measureText(tickerText).coerceAtLeast(1f)
-        val travel = (presentationTimeUs / 1_000_000f * 115f * scale) % textWidth
-        var x = width - travel
-        while (x > -textWidth) x -= textWidth
-        while (x < width) {
-            canvas.drawText(tickerText, x, tickerTop + 39f * scale, tickerPaint)
-            x += textWidth
+        if (tickerEnabled) {
+            val tickerText = "   " + ticker + "     •     "
+            val textWidth = tickerPaint.measureText(tickerText).coerceAtLeast(1f)
+            val travel = (presentationTimeUs / 1_000_000f * 115f * scale) % textWidth
+            var x = width - travel
+            while (x > -textWidth) x -= textWidth
+            while (x < width) {
+                canvas.drawText(tickerText, x, tickerTop + 39f * scale, tickerPaint)
+                x += textWidth
+            }
         }
     }
 }
