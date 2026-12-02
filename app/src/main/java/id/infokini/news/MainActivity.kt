@@ -60,6 +60,8 @@ import java.net.URL
 import java.net.URLEncoder
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val Navy = Color(0xFF07142E)
 private val Panel = Color(0xFF112544)
@@ -101,6 +103,9 @@ private fun InfoKiniApp() {
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var searchStatus by remember { mutableStateOf("Cari judul berita dari Google News RSS. Baca sumber asli sebelum digunakan.") }
     var presenter by remember { mutableStateOf("Presenter perempuan") }
+    var projectName by remember { mutableStateOf("") }
+    var projectMessage by remember { mutableStateOf("Simpan pekerjaan berita agar dapat dibuka kembali.") }
+    var savedProjects by remember { mutableStateOf(readSavedProjectNames(prefs)) }
     var ttsStatus by remember { mutableStateOf("Gunakan mesin Text-to-Speech yang tersedia di Android.") }
     var homeTeam by remember { mutableStateOf("Tuan Rumah") }
     var awayTeam by remember { mutableStateOf("Tim Tamu") }
@@ -149,6 +154,68 @@ private fun InfoKiniApp() {
                 }
                 when (page) {
                     Page.HOME -> HomePage { page = it }
+                    Page.PROJECTS -> ProjectsPage(
+                        projectName = projectName,
+                        onProjectName = { projectName = it },
+                        projects = savedProjects,
+                        message = projectMessage,
+                        saveProject = {
+                            try {
+                                val name = projectName.trim()
+                                require(name.isNotBlank()) { "Isi nama proyek terlebih dahulu." }
+                                val all = JSONArray(prefs.getString("projects_json", "[]") ?: "[]")
+                                val project = JSONObject().apply {
+                                    put("name", name)
+                                    put("headline", headline)
+                                    put("ticker", ticker)
+                                    put("script", script)
+                                    put("topic", topic)
+                                    put("sourceA", sourceA)
+                                    put("sourceB", sourceB)
+                                    put("template", template)
+                                    put("video", video?.toString() ?: JSONObject.NULL)
+                                    put("photo", photo?.toString() ?: JSONObject.NULL)
+                                    put("savedAt", System.currentTimeMillis())
+                                }
+                                var replaced = false
+                                for (i in 0 until all.length()) {
+                                    if (all.optJSONObject(i)?.optString("name") == name) {
+                                        all.put(i, project)
+                                        replaced = true
+                                        break
+                                    }
+                                }
+                                if (!replaced) all.put(project)
+                                prefs.edit().putString("projects_json", all.toString()).apply()
+                                savedProjects = readSavedProjectNames(prefs)
+                                projectMessage = "Proyek \"$name\" berhasil disimpan di perangkat."
+                            } catch (error: Exception) {
+                                projectMessage = "Gagal menyimpan proyek: " + (error.message ?: "kesalahan tidak diketahui")
+                            }
+                        },
+                        openProject = { name ->
+                            try {
+                                val all = JSONArray(prefs.getString("projects_json", "[]") ?: "[]")
+                                val project = (0 until all.length()).mapNotNull { all.optJSONObject(it) }
+                                    .firstOrNull { it.optString("name") == name }
+                                    ?: throw IllegalStateException("Proyek tidak ditemukan")
+                                headline = project.optString("headline")
+                                ticker = project.optString("ticker")
+                                script = project.optString("script")
+                                topic = project.optString("topic")
+                                sourceA = project.optString("sourceA")
+                                sourceB = project.optString("sourceB")
+                                template = project.optString("template", "InfoKini Utama")
+                                video = project.optString("video").takeIf { it.isNotBlank() && it != "null" }?.let(Uri::parse)
+                                photo = project.optString("photo").takeIf { it.isNotBlank() && it != "null" }?.let(Uri::parse)
+                                projectName = name
+                                projectMessage = "Proyek \"$name\" dibuka. Lanjutkan penyuntingan dari menu studio."
+                                page = Page.VIDEO
+                            } catch (error: Exception) {
+                                projectMessage = "Gagal membuka proyek: " + (error.message ?: "kesalahan tidak diketahui")
+                            }
+                        }
+                    )
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE }, { page = Page.VIDEO_EXPORT })
                     Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
                     Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
@@ -175,6 +242,50 @@ private fun InfoKiniApp() {
                 Text("InfoKini News Studio • Redaksi memegang kendali atas verifikasi dan publikasi.", color = Muted, fontSize = 10.sp)
             }
         }
+    }
+}
+
+private fun readSavedProjectNames(prefs: android.content.SharedPreferences): List<String> {
+    return runCatching {
+        val all = JSONArray(prefs.getString("projects_json", "[]") ?: "[]")
+        (0 until all.length()).mapNotNull { all.optJSONObject(it)?.optString("name") }
+            .filter { it.isNotBlank() }.distinct()
+    }.getOrDefault(emptyList())
+}
+
+@Composable
+private fun ProjectsPage(
+    projectName: String,
+    onProjectName: (String) -> Unit,
+    projects: List<String>,
+    message: String,
+    saveProject: () -> Unit,
+    openProject: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        PageHeading("RUANG KERJA", "Proyek Saya", "Simpan dan buka kembali paket berita di perangkat ini.")
+        CardBlock {
+            Text("SIMPAN PROYEK SAAT INI", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            EditField("Nama proyek", projectName, onProjectName, "Contoh: Liputan pembangunan desa")
+            Text("Naskah, headline, ticker, template, dan pilihan media disimpan sebagai satu proyek.", color = Muted, fontSize = 10.sp)
+            ActionButton("SIMPAN PROYEK", saveProject, true)
+            Text(message, color = if (message.contains("gagal", true)) Gold else Muted, fontSize = 11.sp)
+        }
+        CardBlock {
+            Text("DAFTAR PROYEK TERSIMPAN", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            if (projects.isEmpty()) {
+                Text("Belum ada proyek tersimpan. Buat nama proyek lalu tekan Simpan Proyek.", color = Muted, fontSize = 11.sp)
+            } else {
+                projects.forEach { name ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { openProject(name) }) { Text("BUKA", color = Accent, fontWeight = FontWeight.Bold) }
+                    }
+                    if (name != projects.last()) HorizontalDivider(color = Color(0xFF29486B))
+                }
+            }
+        }
+        Text("Catatan: file video dan foto tetap berada di penyimpanan asalnya. Jangan hapus atau pindahkan file sumber jika proyek masih akan digunakan.", color = Gold, fontSize = 10.sp)
     }
 }
 
