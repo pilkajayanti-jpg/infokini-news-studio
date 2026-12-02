@@ -112,9 +112,6 @@ private fun InfoKiniApp() {
     LaunchedEffect(Unit) {
         aiViewModel.updateBackendUrl(prefs.getString("ai_backend_url", "").orEmpty())
     }
-    LaunchedEffect(narrationUri) {
-        narrationUri?.let { music = it }
-    }
     var page by remember { mutableStateOf(Page.HOME) }
     var headline by remember { mutableStateOf(prefs.getString("headline", "").orEmpty()) }
     var ticker by remember { mutableStateOf(prefs.getString("ticker", "").orEmpty()) }
@@ -131,6 +128,9 @@ private fun InfoKiniApp() {
     var photoRotation by remember { mutableFloatStateOf(prefs.getFloat("photo_rotation", 0f)) }
     var photoHeadline by remember { mutableStateOf(prefs.getString("photo_headline", "").orEmpty()) }
     var music by remember { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(narrationUri) {
+        narrationUri?.let { music = it }
+    }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var searchStatus by remember { mutableStateOf("Cari judul berita dari Google News RSS. Baca sumber asli sebelum digunakan.") }
     var presenter by remember { mutableStateOf("Presenter perempuan") }
@@ -251,7 +251,7 @@ private fun InfoKiniApp() {
                         }
                     )
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE }, { page = Page.VIDEO_EXPORT })
-                    Page.TV_STUDIO -> TvStudioScreen()
+                    Page.TV_STUDIO -> TvStudioScreen(studioBus)
                     Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
                     Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoHeadline, { photoHeadline = it }, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
