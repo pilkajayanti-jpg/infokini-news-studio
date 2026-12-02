@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">InfoKini News Studio</string>
+    <string name="studio_identity">InfoKini Studio powered by Wandi Azis</string>
+    <string name="stream_channel_name">Siaran Langsung InfoKini</string>
+</resources>
