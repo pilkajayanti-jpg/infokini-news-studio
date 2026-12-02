@@ -99,6 +99,7 @@ private fun InfoKiniApp() {
     var photoContrast by remember { mutableFloatStateOf(prefs.getFloat("photo_contrast", 1f)) }
     var photoSaturation by remember { mutableFloatStateOf(prefs.getFloat("photo_saturation", 1f)) }
     var photoRotation by remember { mutableFloatStateOf(prefs.getFloat("photo_rotation", 0f)) }
+    var photoHeadline by remember { mutableStateOf(prefs.getString("photo_headline", "").orEmpty()) }
     var music by remember { mutableStateOf<Uri?>(null) }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
     var searchStatus by remember { mutableStateOf("Cari judul berita dari Google News RSS. Baca sumber asli sebelum digunakan.") }
@@ -121,7 +122,8 @@ private fun InfoKiniApp() {
             .putString("source_b", sourceB).putString("template", template)
             .putString("video", video?.toString()).putString("photo", photo?.toString())
             .putFloat("photo_brightness", photoBrightness).putFloat("photo_contrast", photoContrast)
-            .putFloat("photo_saturation", photoSaturation).putFloat("photo_rotation", photoRotation).apply()
+            .putFloat("photo_saturation", photoSaturation).putFloat("photo_rotation", photoRotation)
+            .putString("photo_headline", photoHeadline).apply()
     }
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { runCatching { context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }; video = it }
@@ -175,6 +177,7 @@ private fun InfoKiniApp() {
                                     put("template", template)
                                     put("video", video?.toString() ?: JSONObject.NULL)
                                     put("photo", photo?.toString() ?: JSONObject.NULL)
+                                    put("photoHeadline", photoHeadline)
                                     put("savedAt", System.currentTimeMillis())
                                 }
                                 var replaced = false
@@ -208,6 +211,7 @@ private fun InfoKiniApp() {
                                 template = project.optString("template", "InfoKini Utama")
                                 video = project.optString("video").takeIf { it.isNotBlank() && it != "null" }?.let(Uri::parse)
                                 photo = project.optString("photo").takeIf { it.isNotBlank() && it != "null" }?.let(Uri::parse)
+                                photoHeadline = project.optString("photoHeadline")
                                 projectName = name
                                 projectMessage = "Proyek \"$name\" dibuka. Lanjutkan penyuntingan dari menu studio."
                                 page = Page.VIDEO
@@ -218,7 +222,7 @@ private fun InfoKiniApp() {
                     )
                     Page.VIDEO -> VideoPage(headline, { headline = it }, ticker, { ticker = it }, script, { script = it }, video, { pickVideo.launch(arrayOf("video/*")) }, music, { pickMusic.launch(arrayOf("audio/*")) }, template, { page = Page.TEMPLATE }, { page = Page.VIDEO_EXPORT })
                     Page.VIDEO_EXPORT -> VideoExportPage(video, headline, ticker, template)
-                    Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
+                    Page.PHOTO, Page.PHOTO_DESIGN, Page.PHOTO_EXPORT -> PhotoPage(photo, photoHeadline, { photoHeadline = it }, photoBrightness, { photoBrightness = it }, photoContrast, { photoContrast = it }, photoSaturation, { photoSaturation = it }, photoRotation, { photoRotation = it }) { pickPhoto.launch(arrayOf("image/*")) }
                     Page.TEMPLATE -> TemplatePage(template) { template = it; page = Page.VIDEO }
                     Page.EDITORIAL -> EditorialPage(topic, { topic = it }, sourceA, { sourceA = it }, sourceB, { sourceB = it }, script, { script = it }, results, searchStatus, {
                         scope.launch {
@@ -723,6 +727,7 @@ private fun VideoExportPage(video: Uri?, headline: String, ticker: String, templ
 @Composable
 private fun PhotoPage(
     photo: Uri?,
+    photoHeadline: String, onPhotoHeadline: (String) -> Unit,
     brightness: Float, onBrightness: (Float) -> Unit,
     contrast: Float, onContrast: (Float) -> Unit,
     saturation: Float, onSaturation: (Float) -> Unit,
@@ -742,7 +747,35 @@ private fun PhotoPage(
             val matrix = Matrix().apply { postRotate(rotation) }
             val rotated = Bitmap.createBitmap(original, 0, 0, original.width, original.height, matrix, true)
             val output = Bitmap.createBitmap(rotated.width, rotated.height, Bitmap.Config.ARGB_8888)
-            Canvas(output).drawBitmap(rotated, 0f, 0f, Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(color) })
+            val outputCanvas = Canvas(output)
+            outputCanvas.drawBitmap(rotated, 0f, 0f, Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(color) })
+            if (photoHeadline.isNotBlank()) {
+                val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    this.color = android.graphics.Color.WHITE
+                    textSize = (output.width * 0.052f).coerceIn(28f, 76f)
+                    typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                }
+                val horizontalPadding = (output.width * 0.045f).coerceAtLeast(18f)
+                val textWidth = (output.width - horizontalPadding * 2f).toInt().coerceAtLeast(100)
+                val layout = if (Build.VERSION.SDK_INT >= 23) {
+                    android.text.StaticLayout.Builder.obtain(photoHeadline.trim(), 0, photoHeadline.trim().length, textPaint, textWidth)
+                        .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+                        .setIncludePad(false)
+                        .setMaxLines(4)
+                        .build()
+                } else {
+                    @Suppress("DEPRECATION")
+                    android.text.StaticLayout(photoHeadline.trim(), textPaint, textWidth, android.text.Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false)
+                }
+                val blockHeight = layout.height + horizontalPadding
+                val top = (output.height - blockHeight - horizontalPadding).coerceAtLeast(0f)
+                val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.argb(205, 7, 20, 46) }
+                outputCanvas.drawRect(0f, top, output.width.toFloat(), output.height.toFloat(), backgroundPaint)
+                outputCanvas.save()
+                outputCanvas.translate(horizontalPadding, top + horizontalPadding * 0.45f)
+                layout.draw(outputCanvas)
+                outputCanvas.restore()
+            }
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "InfoKini_Foto_${System.currentTimeMillis()}.jpg")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
@@ -792,6 +825,8 @@ private fun PhotoPage(
                     },
                     modifier = Modifier.fillMaxWidth().height(245.dp).background(Color.Black)
                 )
+                EditField("Judul / caption foto", photoHeadline, onPhotoHeadline, "Tulis judul berita untuk ditampilkan pada foto")
+                Text("Judul akan ditambahkan pada bagian bawah foto hasil ekspor.", color = Muted, fontSize = 10.sp)
                 Text("Kecerahan", color = Muted, fontSize = 11.sp)
                 Slider(value = brightness, onValueChange = onBrightness, valueRange = -1f..1f)
                 Text("Kontras", color = Muted, fontSize = 11.sp)
@@ -810,7 +845,7 @@ private fun PhotoPage(
                 }, true)
             }
             ActionButton("＋ PILIH FOTO", pick, true)
-            Text("Penyesuaian berlaku pada sesi editor ini. Ekspor JPG menyimpan hasil ke Galeri; proyek belum tersimpan permanen.", color = Gold, fontSize = 11.sp)
+            Text("Filter, rotasi, dan caption ikut dirender ke JPG. Foto hasil ekspor disimpan ke Galeri / Pictures / InfoKini.", color = Gold, fontSize = 11.sp)
         }
     }
 }
