@@ -751,7 +751,7 @@ private fun PhotoPage(
             outputCanvas.drawBitmap(rotated, 0f, 0f, Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(color) })
             if (photoHeadline.isNotBlank()) {
                 val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = android.graphics.Color.WHITE
+                    setColor(android.graphics.Color.WHITE)
                     textSize = (output.width * 0.052f).coerceIn(28f, 76f)
                     typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
                 }
