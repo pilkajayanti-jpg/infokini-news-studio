@@ -2,6 +2,7 @@ package id.infokini.news.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,7 +105,8 @@ fun BroadcastLowerThirdOverlay(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().background(Color(0xF5070F1E))
+                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE)
+                    .background(Color(0xF5070F1E))
                     .padding(horizontal = 8.dp, vertical = 5.dp)
             )
         }
