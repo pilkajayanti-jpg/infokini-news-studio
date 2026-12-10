@@ -28,6 +28,8 @@ data class VideoEditorUiState(
     val isPlaying: Boolean = false,
     val tvTemplate: InfoKiniTvNewsTemplate = InfoKiniTvNewsTemplate.TV_BERITA_UTAMA,
     val headline: String = "",
+    val showHeadline: Boolean = true,
+    val showDescription: Boolean = true,
     val lowerThirdTitle: String = "",
     val lowerThirdSubtitle: String = "",
     val runningText: String = "",
@@ -272,6 +274,8 @@ class VideoEditorViewModel(
         lowerThirdSubtitle: String = _uiState.value.lowerThirdSubtitle,
         runningText: String = _uiState.value.runningText,
         showLogo: Boolean = _uiState.value.showLogo,
+        showHeadline: Boolean = _uiState.value.showHeadline,
+        showDescription: Boolean = _uiState.value.showDescription,
         showClockAndDate: Boolean = _uiState.value.showClockAndDate,
         showWatermark: Boolean = _uiState.value.showWatermark
     ) {
@@ -282,6 +286,8 @@ class VideoEditorViewModel(
                 lowerThirdSubtitle = lowerThirdSubtitle,
                 runningText = runningText,
                 showLogo = showLogo,
+                showHeadline = showHeadline,
+                showDescription = showDescription,
                 showClockAndDate = showClockAndDate,
                 showWatermark = showWatermark
             )
@@ -366,6 +372,8 @@ class VideoEditorViewModel(
             lowerThirdSubtitle = state.lowerThirdSubtitle,
             runningText = state.runningText,
             showLogo = state.showLogo,
+            showHeadline = state.showHeadline,
+            showDescription = state.showDescription,
             showClockAndDate = state.showClockAndDate,
             showWatermark = state.showWatermark,
             musicUri = state.musicUri,
