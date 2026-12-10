@@ -80,6 +80,8 @@ class VideoComposerEngine(private val context: Context) {
         lowerThirdSubtitle: String,
         runningText: String,
         showLogo: Boolean,
+        showHeadline: Boolean,
+        showDescription: Boolean,
         showClockAndDate: Boolean,
         showWatermark: Boolean,
         musicUri: Uri?,
