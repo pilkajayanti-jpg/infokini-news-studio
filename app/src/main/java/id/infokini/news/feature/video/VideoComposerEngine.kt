@@ -104,7 +104,7 @@ class VideoComposerEngine(private val context: Context) {
             val (targetWidth, targetHeight) = aspectRatio.resolveDimensions(resolution.baseShortSide)
             val overlayBitmap = createInfoKiniTvOverlayBitmap(
                 targetWidth, targetHeight, tvTemplate, headline, lowerThirdTitle,
-                lowerThirdSubtitle, runningText, showLogo, showClockAndDate, showWatermark
+                lowerThirdSubtitle, runningText, showLogo, showHeadline, showDescription, showClockAndDate, showWatermark
             )
             val baseVideoEffects = mutableListOf<Effect>(
                 Presentation.createForWidthAndHeight(
@@ -203,6 +203,8 @@ class VideoComposerEngine(private val context: Context) {
         lowerThirdSubtitle: String,
         runningText: String,
         showLogo: Boolean,
+        showHeadline: Boolean,
+        showDescription: Boolean,
         showClockAndDate: Boolean,
         showWatermark: Boolean
     ): Bitmap {
@@ -260,12 +262,15 @@ class VideoComposerEngine(private val context: Context) {
             }
         }
         val hasTemplate = tvTemplate != InfoKiniTvNewsTemplate.TANPA_TEMPLATE
-        val hasTitle = headline.isNotBlank() || lowerThirdTitle.isNotBlank() || lowerThirdSubtitle.isNotBlank()
+        val visibleHeadline = if (showHeadline) headline else ""
+        val visibleLowerTitle = if (showDescription) lowerThirdTitle else ""
+        val visibleLowerSubtitle = if (showDescription) lowerThirdSubtitle else ""
+        val hasTitle = visibleHeadline.isNotBlank() || visibleLowerTitle.isNotBlank() || visibleLowerSubtitle.isNotBlank()
         val accentColor = (tvTemplate.accentHex and 0xFFFFFFFFL).toInt()
         if (hasTemplate || hasTitle) {
             val tickerReserve = if (runningText.isNotBlank()) 46f * scale else 16f * scale
-            val ltHeight = if (lowerThirdTitle.isNotBlank() || lowerThirdSubtitle.isNotBlank()) 42f * scale else 0f
-            val headlineHeight = if (headline.isNotBlank()) 56f * scale else 0f
+            val ltHeight = if (visibleLowerTitle.isNotBlank() || visibleLowerSubtitle.isNotBlank()) 42f * scale else 0f
+            val headlineHeight = if (visibleHeadline.isNotBlank()) 56f * scale else 0f
             val badgeHeight = if (hasTemplate) 30f * scale else 0f
             val bottomAnchor = height - tickerReserve
             val ltTop = bottomAnchor - ltHeight
@@ -286,7 +291,7 @@ class VideoComposerEngine(private val context: Context) {
                 val prefix = if (tvTemplate.showLiveDot) "● " else ""
                 canvas.drawText("$prefix${tvTemplate.badgeText}", 42f * scale, badgeTop + 21f * scale, badgeTxt)
             }
-            if (headline.isNotBlank()) {
+            if (visibleHeadline.isNotBlank()) {
                 val gradPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     shader = LinearGradient(
                         28f * scale, headlineTop, width - 28f * scale, ltTop,
@@ -301,7 +306,7 @@ class VideoComposerEngine(private val context: Context) {
                     textSize = 27f * scale
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 }
-                canvas.drawText(headline.take(58), 44f * scale, headlineTop + 38f * scale, hPaint)
+                canvas.drawText(visibleHeadline.take(58), 44f * scale, headlineTop + 38f * scale, hPaint)
             }
             if (ltHeight > 0f) {
                 val whiteBar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(245, 255, 255, 255) }
@@ -313,7 +318,7 @@ class VideoComposerEngine(private val context: Context) {
                     textSize = 19f * scale
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 }
-                val combined = listOf(lowerThirdTitle, lowerThirdSubtitle).filter { it.isNotBlank() }.joinToString(" — ")
+                val combined = listOf(visibleLowerTitle, visibleLowerSubtitle).filter { it.isNotBlank() }.joinToString(" — ")
                 canvas.drawText(combined.take(72), 48f * scale, ltTop + 27f * scale, ltTxt)
             }
         }
