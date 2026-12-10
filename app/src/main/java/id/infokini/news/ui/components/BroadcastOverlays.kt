@@ -29,6 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.ImageView
+import android.net.Uri
 import androidx.compose.foundation.Image
 import id.infokini.news.R
 import id.infokini.news.data.model.TvTemplate
@@ -73,6 +76,7 @@ fun BroadcastLowerThirdOverlay(
     lowerThirdTitle: String,
     lowerThirdSubtitle: String,
     runningText: String,
+    reporterPhotoUri: Uri? = null,
     modifier: Modifier = Modifier
 ) {
     val accent = template?.let { Color(it.accentHex) } ?: Color(0xFF087BFF)
@@ -151,12 +155,20 @@ fun BroadcastLowerThirdOverlay(
                     .border(2.dp, Color.White, RoundedCornerShape(4.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Foto reporter belum dipilih",
-                    tint = Color(0xFF06122D),
-                    modifier = Modifier.size(47.dp)
-                )
+                if (reporterPhotoUri != null) {
+                    AndroidView(
+                        factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+                        update = { view -> view.setImageURI(reporterPhotoUri) },
+                        modifier = Modifier.size(64.dp)
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "Foto reporter belum dipilih",
+                        tint = Color(0xFF06122D),
+                        modifier = Modifier.size(47.dp)
+                    )
+                }
             }
         }
 
