@@ -160,9 +160,21 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
         }
     }
 
+    // OpenMultipleDocuments works on Android 9 and newer and returns persistable
+    // read grants, so selected source videos remain accessible for later editing/export.
     val pickVideosLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(12)
-    ) { uris -> viewModel.addVideoClips(uris) }
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        uris.forEach { uri ->
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
+        viewModel.addVideoClips(uris)
+    }
 
     val pickMusicLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -252,7 +264,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                     Icon(Icons.Default.ContentCut, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Potong", fontSize = 11.sp)
                 }
                 Button(
-                    onClick = { pickVideosLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+                    onClick = { pickVideosLauncher.launch(arrayOf("video/*")) },
                     colors = ButtonDefaults.buttonColors(containerColor = CyanBroadcast)
                 ) {
                     Icon(Icons.Default.Add, null, tint = NavyDeep, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
@@ -521,7 +533,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.Save, null); Spacer(Modifier.width(6.dp)); Text("Simpan ke Galeri (Opsional)")
+                            Icon(Icons.Default.Save, null); Spacer(Modifier.width(6.dp)); Text("Simpan Video ke Perangkat")
                         }
                     }
                 }
