@@ -869,10 +869,14 @@ private fun PhotoPage(
                         setBackgroundColor(android.graphics.Color.BLACK)
                     } },
                     update = { image ->
-                        // A URI persisted by an older installation may no longer be readable.
-                        // Keep the editor screen alive so the user can choose a fresh photo.
-                        runCatching { image.setImageURI(photo) }
-                            .onFailure { image.setImageDrawable(null) }
+                        // Decode the selected image only when its URI changes. Re-decoding on
+                        // every slider movement can freeze lower-memory Android devices.
+                        val photoKey = photo.toString()
+                        if (image.tag != photoKey) {
+                            runCatching { image.setImageURI(photo) }
+                                .onSuccess { image.tag = photoKey }
+                                .onFailure { image.setImageDrawable(null) }
+                        }
                         val matrix = android.graphics.ColorMatrix().apply { setSaturation(saturation.coerceIn(0f, 2f)) }
                         val cValue = contrast.coerceIn(0f, 2f)
                         val bValue = brightness.coerceIn(-1f, 1f) * 255f
