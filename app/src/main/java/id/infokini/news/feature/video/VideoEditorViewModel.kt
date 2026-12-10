@@ -16,8 +16,10 @@ import id.infokini.news.data.model.VideoTransition
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 data class VideoEditorUiState(
@@ -114,27 +116,36 @@ class VideoEditorViewModel(
 
     fun addVideoClips(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        val newClips = uris.mapNotNull { uri ->
-            val duration = exportManager.getVideoDurationMs(uri)
-            if (duration < 500L) null else VideoClipItem(
-                uri = uri,
-                displayName = exportManager.getDisplayName(uri),
-                durationMs = duration,
-                trimStartMs = 0L,
-                trimEndMs = duration
-            )
-        }
-        if (newClips.isEmpty()) {
-            _uiState.update { it.copy(statusMessage = "Video tidak dapat dibaca atau durasinya terlalu pendek.") }
-            return
-        }
-        _uiState.update {
-            val clips = it.clips + newClips
-            it.copy(
-                clips = clips,
-                selectedClipIndex = clips.lastIndex,
-                statusMessage = "${newClips.size} klip ditambahkan ke timeline."
-            )
+        _uiState.update { it.copy(statusMessage = "Membaca ${uris.size} video dari perangkat...") }
+        viewModelScope.launch {
+            // Metadata can be slow for large files or cloud-backed gallery providers.
+            // Read it off the main thread so the editor remains responsive on Android 9 phones.
+            val newClips = withContext(Dispatchers.IO) {
+                uris.distinct().mapNotNull { uri ->
+                    runCatching {
+                        val duration = exportManager.getVideoDurationMs(uri)
+                        if (duration < 500L) null else VideoClipItem(
+                            uri = uri,
+                            displayName = exportManager.getDisplayName(uri),
+                            durationMs = duration,
+                            trimStartMs = 0L,
+                            trimEndMs = duration
+                        )
+                    }.getOrNull()
+                }
+            }
+            if (newClips.isEmpty()) {
+                _uiState.update { it.copy(statusMessage = "Video tidak dapat dibaca. Periksa izin akses atau pilih video lain.") }
+                return@launch
+            }
+            _uiState.update {
+                val clips = it.clips + newClips
+                it.copy(
+                    clips = clips,
+                    selectedClipIndex = clips.lastIndex,
+                    statusMessage = "${newClips.size} video berhasil ditambahkan ke timeline."
+                )
+            }
         }
     }
 
@@ -410,10 +421,11 @@ class VideoEditorViewModel(
             return
         }
         viewModelScope.launch {
-            val saved = exportManager.saveVideoFileToGallery(file)
+            _uiState.update { it.copy(statusMessage = "Menyimpan video ke folder Movies/InfoKiniStudio...") }
+            val saved = withContext(Dispatchers.IO) { exportManager.saveVideoFileToGallery(file) }
             _uiState.update {
                 it.copy(statusMessage = saved.fold(
-                    onSuccess = { uri -> "Video berhasil disimpan ke galeri: $uri" },
+                    onSuccess = { "Video berhasil disimpan ke Galeri pada folder Movies/InfoKiniStudio." },
                     onFailure = { err -> "Gagal menyimpan video: ${err.message}" }
                 ))
             }
