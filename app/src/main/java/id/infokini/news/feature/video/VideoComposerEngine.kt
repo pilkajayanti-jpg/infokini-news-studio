@@ -2,6 +2,7 @@ package id.infokini.news.feature.video
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -78,6 +79,7 @@ class VideoComposerEngine(private val context: Context) {
         headline: String,
         lowerThirdTitle: String,
         lowerThirdSubtitle: String,
+        reporterPhotoUri: Uri?,
         runningText: String,
         showLogo: Boolean,
         showHeadline: Boolean,
@@ -106,7 +108,7 @@ class VideoComposerEngine(private val context: Context) {
             val (targetWidth, targetHeight) = aspectRatio.resolveDimensions(resolution.baseShortSide)
             val overlayBitmap = createInfoKiniTvOverlayBitmap(
                 targetWidth, targetHeight, tvTemplate, headline, lowerThirdTitle,
-                lowerThirdSubtitle, runningText, showLogo, showHeadline, showDescription, showClockAndDate, showWatermark
+                lowerThirdSubtitle, reporterPhotoUri, runningText, showLogo, showHeadline, showDescription, showClockAndDate, showWatermark
             )
             val baseVideoEffects = mutableListOf<Effect>(
                 Presentation.createForWidthAndHeight(
@@ -203,6 +205,7 @@ class VideoComposerEngine(private val context: Context) {
         headline: String,
         lowerThirdTitle: String,
         lowerThirdSubtitle: String,
+        reporterPhotoUri: Uri?,
         runningText: String,
         showLogo: Boolean,
         showHeadline: Boolean,
@@ -212,6 +215,9 @@ class VideoComposerEngine(private val context: Context) {
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        val reporterBitmap = reporterPhotoUri?.let { uri ->
+            runCatching { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        }
         val scale = minOf(width, height) / 720f
         if (showWatermark) {
             val wmPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -221,6 +227,18 @@ class VideoComposerEngine(private val context: Context) {
                 setShadowLayer(4f, 1f, 1f, Color.BLACK)
             }
             canvas.drawText("InfoKini Studio powered by Wandi Azis", 24f * scale, 38f * scale, wmPaint)
+        }
+        if (reporterBitmap != null) {
+            val photoRect = RectF(width - 96f * scale, 18f * scale, width - 24f * scale, 88f * scale)
+            val photoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(reporterBitmap, null, photoRect, photoPaint)
+            val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = 3f * scale
+            }
+            canvas.drawRect(photoRect, framePaint)
+            reporterBitmap.recycle()
         }
         if (showLogo || tvTemplate != InfoKiniTvNewsTemplate.TANPA_TEMPLATE) {
             val bugW = 190f * scale
