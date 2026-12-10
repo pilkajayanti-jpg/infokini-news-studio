@@ -783,7 +783,7 @@ private fun PhotoPage(
     pick: () -> Unit
 ) {
     val context = LocalContext.current
-    val exportPhotoNow = {
+    val exportPhotoBlocking: () -> String = {
         try {
             val source = context.contentResolver.openInputStream(photo!!)
             val original = source?.use { BitmapFactory.decodeStream(it) } ?: throw IllegalStateException("Foto tidak dapat dibaca")
@@ -833,12 +833,24 @@ private fun PhotoPage(
             context.contentResolver.openOutputStream(uri)?.use { stream ->
                 if (!output.compress(Bitmap.CompressFormat.JPEG, 92, stream)) throw IllegalStateException("Gagal menyimpan gambar")
             } ?: throw IllegalStateException("Tidak dapat menulis file")
-            Toast.makeText(context, "Foto hasil edit tersimpan di Galeri / Pictures / InfoKini", Toast.LENGTH_LONG).show()
             original.recycle()
             if (rotated !== original) rotated.recycle()
             output.recycle()
+            "Foto hasil edit tersimpan di Galeri / Pictures / InfoKini"
         } catch (error: Exception) {
-            Toast.makeText(context, "Ekspor gagal: ${error.message}", Toast.LENGTH_LONG).show()
+            "Ekspor gagal: ${error.message ?: "kesalahan tidak diketahui"}"
+        }
+    }
+    val exportScope = rememberCoroutineScope()
+    var isExportingPhoto by remember { mutableStateOf(false) }
+    val exportPhotoNow = {
+        if (!isExportingPhoto) {
+            isExportingPhoto = true
+            exportScope.launch {
+                val message = withContext(Dispatchers.IO) { exportPhotoBlocking() }
+                isExportingPhoto = false
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -889,10 +901,12 @@ private fun PhotoPage(
                     OutlinedButton(onClick = { onRotation((rotation + 90f) % 360f) }, modifier = Modifier.weight(1f)) { Text("PUTAR KANAN") }
                 }
                 ActionButton("RESET PENYESUAIAN", { onBrightness(0f); onContrast(1f); onSaturation(1f); onRotation(0f) })
-                ActionButton("EKSPOR FOTO HASIL EDIT", {
-                    if (Build.VERSION.SDK_INT <= 28 && context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                        permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    } else exportPhotoNow()
+                ActionButton(if (isExportingPhoto) "SEDANG MEMPROSES FOTO..." else "EKSPOR FOTO HASIL EDIT", {
+                    if (!isExportingPhoto) {
+                        if (Build.VERSION.SDK_INT <= 28 && context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                            permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        } else exportPhotoNow()
+                    }
                 }, true)
             }
             ActionButton("＋ PILIH FOTO", pick, true)
