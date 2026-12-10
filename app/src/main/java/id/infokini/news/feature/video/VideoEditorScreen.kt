@@ -314,7 +314,7 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                     Box(
                         modifier = Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(6.dp))
                             .background(NavySurface.copy(alpha = 0.5f)).border(1.dp, NavyBorder, RoundedCornerShape(6.dp))
-                            .clickable { pickVideosLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+                            .clickable { pickVideosLauncher.launch(arrayOf("video/*")) }
                             .padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart
                     ) { Text("+ Tambah klip video ke timeline CapCut", color = CyanLight, fontSize = 12.sp) }
                 } else {
