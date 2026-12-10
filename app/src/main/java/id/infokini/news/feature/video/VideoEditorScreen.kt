@@ -149,7 +149,9 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
             if (state.clips.isNotEmpty()) {
                 val idx = exoPlayer.currentMediaItemIndex.coerceIn(0, state.clips.lastIndex)
                 val prefixMs = state.clips.take(idx).sumOf { it.effectiveDurationMs }
-                val totalPos = prefixMs + exoPlayer.currentPosition.coerceAtLeast(0L)
+                val currentSpeed = state.clips.getOrNull(idx)?.speed ?: 1.0f
+                val localTimelinePos = (exoPlayer.currentPosition.coerceAtLeast(0L) / currentSpeed).toLong()
+                val totalPos = prefixMs + localTimelinePos
                 viewModel.updatePlayhead(totalPos, exoPlayer.isPlaying)
                 val clipSpeed = state.clips.getOrNull(idx)?.speed ?: 1.0f
                 exoPlayer.setPlaybackSpeed(clipSpeed)
@@ -258,6 +260,33 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                 }
             }
         }
+
+        // Scrub across the complete multi-clip timeline, not only the currently selected clip.
+        Slider(
+            value = state.playheadMs.toFloat().coerceIn(0f, state.totalTimelineDurationMs.toFloat().coerceAtLeast(1f)),
+            onValueChange = { value ->
+                val targetMs = value.toLong().coerceIn(0L, state.totalTimelineDurationMs)
+                var remainingMs = targetMs
+                var targetIndex = 0
+                while (targetIndex < state.clips.lastIndex &&
+                    remainingMs >= state.clips[targetIndex].effectiveDurationMs
+                ) {
+                    remainingMs -= state.clips[targetIndex].effectiveDurationMs
+                    targetIndex++
+                }
+                val targetClip = state.clips.getOrNull(targetIndex)
+                if (targetClip != null) {
+                    val mediaPositionMs = (remainingMs * targetClip.speed).toLong()
+                        .coerceIn(0L, targetClip.trimEndMs - targetClip.trimStartMs)
+                    exoPlayer.seekTo(targetIndex, mediaPositionMs)
+                    viewModel.selectClip(targetIndex)
+                }
+                viewModel.updatePlayhead(targetMs, false)
+            },
+            enabled = state.clips.isNotEmpty() && state.totalTimelineDurationMs > 0L,
+            valueRange = 0f..state.totalTimelineDurationMs.toFloat().coerceAtLeast(1f),
+            modifier = Modifier.fillMaxWidth().background(NavyPrimary).padding(horizontal = 12.dp)
+        )
 
         if (state.isExporting) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = CyanBroadcast)
 
