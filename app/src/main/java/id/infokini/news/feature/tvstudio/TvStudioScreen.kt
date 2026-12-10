@@ -311,7 +311,7 @@ fun TvStudioScreen(sharedBus: SharedStudioBus) {
                     } else {
                         scope.launch(Dispatchers.IO) {
                             val result = createAndSaveBroadcastPng(
-                                context, backgroundUri, selectedTemplate, headline, location, runningText, showClock
+                                context, backgroundUri, selectedTemplate, headline, location, runningText, showClock, showHeadline, showDescription
                             )
                             withContext(Dispatchers.Main) {
                                 status = result
