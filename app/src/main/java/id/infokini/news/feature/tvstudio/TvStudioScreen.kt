@@ -102,6 +102,9 @@ fun TvStudioScreen(sharedBus: SharedStudioBus) {
     val scope = rememberCoroutineScope()
     var headline by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
+    // Headline and description visibility are independent and can be toggled at any time.
+    var showHeadline by remember { mutableStateOf(true) }
+    var showDescription by remember { mutableStateOf(true) }
     val approvedNews by sharedBus.approvedNews.collectAsState()
     LaunchedEffect(approvedNews) { approvedNews?.let { headline = it.headline; location = it.subtitle } }
     var runningText by remember { mutableStateOf("") }
@@ -143,7 +146,7 @@ fun TvStudioScreen(sharedBus: SharedStudioBus) {
         if (granted) {
             scope.launch(Dispatchers.IO) {
                 val result = createAndSaveBroadcastPng(
-                    context, backgroundUri, selectedTemplate, headline, location, runningText, showClock
+                    context, backgroundUri, selectedTemplate, headline, location, runningText, showClock, showHeadline, showDescription
                 )
                 withContext(Dispatchers.Main) {
                     status = result
@@ -228,11 +231,11 @@ fun TvStudioScreen(sharedBus: SharedStudioBus) {
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                     Text(selectedTemplate.badge, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black,
                         modifier = Modifier.background(Color(selectedTemplate.accent)).padding(horizontal = 8.dp, vertical = 4.dp))
-                    if (headline.isNotBlank()) {
+                    if (showHeadline && headline.isNotBlank()) {
                         Text(headline, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                             modifier = Modifier.fillMaxWidth().background(Color(0xE60B162C)).padding(8.dp))
                     }
-                    if (location.isNotBlank()) {
+                    if (showDescription && location.isNotBlank()) {
                         Text(location, color = Color(0xFF0B162C), fontSize = 10.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 5.dp))
                     }
@@ -272,9 +275,23 @@ fun TvStudioScreen(sharedBus: SharedStudioBus) {
             )
             OutlinedTextField(
                 value = location, onValueChange = { location = it },
-                label = { Text("Lokasi liputan (opsional)") },
+                label = { Text("Deskripsi / lokasi berita (opsional)") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true
             )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Tampilkan judul berita", color = Color.White, fontSize = 12.sp)
+                    Text("Bisa dimatikan dan dipasang kembali kapan saja", color = Color(0xFF94A3B8), fontSize = 10.sp)
+                }
+                Switch(checked = showHeadline, onCheckedChange = { showHeadline = it })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Tampilkan deskripsi / lokasi", color = Color.White, fontSize = 12.sp)
+                    Text("Tidak menghapus teks saat disembunyikan", color = Color(0xFF94A3B8), fontSize = 10.sp)
+                }
+                Switch(checked = showDescription, onCheckedChange = { showDescription = it })
+            }
             OutlinedTextField(
                 value = runningText, onValueChange = { runningText = it },
                 label = { Text("Running text (kosong secara default)") },
@@ -324,7 +341,9 @@ private fun createAndSaveBroadcastPng(
     headline: String,
     location: String,
     runningText: String,
-    showClock: Boolean
+    showClock: Boolean,
+    showHeadline: Boolean,
+    showDescription: Boolean
 ): String {
     val width = 1280
     val height = 720
@@ -382,17 +401,18 @@ private fun createAndSaveBroadcastPng(
         textSize = 38f
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
-    val title = headline.ifBlank { "JUDUL BERITA INFOKINI" }
-    val titleLayout = android.text.StaticLayout.Builder.obtain(title, 0, title.length, titlePaint, 1140)
-        .setIncludePad(false)
-        .setMaxLines(2)
-        .build()
-    canvas.save()
-    canvas.translate(64f, 532f)
-    titleLayout.draw(canvas)
-    canvas.restore()
+    if (showHeadline && headline.isNotBlank()) {
+        val titleLayout = android.text.StaticLayout.Builder.obtain(headline, 0, headline.length, titlePaint, 1140)
+            .setIncludePad(false)
+            .setMaxLines(2)
+            .build()
+        canvas.save()
+        canvas.translate(64f, 532f)
+        titleLayout.draw(canvas)
+        canvas.restore()
+    }
 
-    if (location.isNotBlank()) {
+    if (showDescription && location.isNotBlank()) {
         canvas.drawRect(42f, 618f, 1238f, 666f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE })
         canvas.drawText(location.take(90), 64f, 650f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(7, 15, 30)
