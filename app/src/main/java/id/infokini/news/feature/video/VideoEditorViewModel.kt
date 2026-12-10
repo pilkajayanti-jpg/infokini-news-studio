@@ -32,6 +32,7 @@ data class VideoEditorUiState(
     val showDescription: Boolean = true,
     val lowerThirdTitle: String = "",
     val lowerThirdSubtitle: String = "",
+    val reporterPhotoUri: Uri? = null,
     val runningText: String = "",
     val showLogo: Boolean = true,
     val showClockAndDate: Boolean = true,
@@ -294,6 +295,10 @@ class VideoEditorViewModel(
         }
     }
 
+    fun setReporterPhoto(uri: Uri?) {
+        _uiState.update { it.copy(reporterPhotoUri = uri) }
+    }
+
     fun setAspectRatio(ratio: VideoAspectRatio) {
         _uiState.update { it.copy(aspectRatio = ratio) }
     }
@@ -370,6 +375,7 @@ class VideoEditorViewModel(
             headline = state.headline,
             lowerThirdTitle = state.lowerThirdTitle,
             lowerThirdSubtitle = state.lowerThirdSubtitle,
+            reporterPhotoUri = state.reporterPhotoUri,
             runningText = state.runningText,
             showLogo = state.showLogo,
             showHeadline = state.showHeadline,
