@@ -205,11 +205,15 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                     )
                 }
                 if (state.tvTemplate != InfoKiniTvNewsTemplate.TANPA_TEMPLATE ||
-                    state.headline.isNotBlank() || state.lowerThirdTitle.isNotBlank() || state.runningText.isNotBlank()
+                    (state.showHeadline && state.headline.isNotBlank()) ||
+                    (state.showDescription && (state.lowerThirdTitle.isNotBlank() || state.lowerThirdSubtitle.isNotBlank())) ||
+                    state.runningText.isNotBlank()
                 ) {
                     BroadcastLowerThirdOverlay(
-                        template = mappedTemplate, headline = state.headline,
-                        lowerThirdTitle = state.lowerThirdTitle, lowerThirdSubtitle = state.lowerThirdSubtitle,
+                        template = mappedTemplate,
+                        headline = if (state.showHeadline) state.headline else "",
+                        lowerThirdTitle = if (state.showDescription) state.lowerThirdTitle else "",
+                        lowerThirdSubtitle = if (state.showDescription) state.lowerThirdSubtitle else "",
                         runningText = state.runningText, modifier = Modifier.align(Alignment.BottomCenter)
                     )
                 }
@@ -361,11 +365,25 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                         }
                     }
                     OutlinedTextField(value = state.headline, onValueChange = { viewModel.updateBroadcastOverlays(headline = it) }, label = { Text("Judul Berita TV") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Tampilkan judul berita", color = Color.White, fontSize = 12.sp)
+                            Text("Judul tetap tersimpan saat disembunyikan", color = GrayTextSecondary, fontSize = 10.sp)
+                        }
+                        Switch(checked = state.showHeadline, onCheckedChange = { viewModel.updateBroadcastOverlays(showHeadline = it) })
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(value = state.lowerThirdTitle, onValueChange = { viewModel.updateBroadcastOverlays(lowerThirdTitle = it) }, label = { Text("Nama Reporter / Topik") }, modifier = Modifier.weight(1f), singleLine = true)
                         OutlinedTextField(value = state.lowerThirdSubtitle, onValueChange = { viewModel.updateBroadcastOverlays(lowerThirdSubtitle = it) }, label = { Text("Lokasi / Jabatan") }, modifier = Modifier.weight(1f), singleLine = true)
                     }
                     OutlinedTextField(value = state.runningText, onValueChange = { viewModel.updateBroadcastOverlays(runningText = it) }, label = { Text("Running Text (kosong secara default)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Tampilkan deskripsi / lokasi", color = Color.White, fontSize = 12.sp)
+                            Text("Topik dan lokasi tetap tersimpan saat disembunyikan", color = GrayTextSecondary, fontSize = 10.sp)
+                        }
+                        Switch(checked = state.showDescription, onCheckedChange = { viewModel.updateBroadcastOverlays(showDescription = it) })
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("Tanggal & Jam Siaran TV", color = Color.White, fontSize = 13.sp)
                         Switch(checked = state.showClockAndDate, onCheckedChange = { viewModel.updateBroadcastOverlays(showClockAndDate = it) })
