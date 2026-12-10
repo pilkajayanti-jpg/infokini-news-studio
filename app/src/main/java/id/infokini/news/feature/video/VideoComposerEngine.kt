@@ -15,7 +15,9 @@ import android.text.SpannableString
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.Effect
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -142,11 +144,21 @@ class VideoComposerEngine(private val context: Context) {
                             .setEndPositionMs(endMs)
                             .build()
                     ).build()
+                // Keep audio and video timestamps in sync while applying the selected
+                // per-clip speed. Media3 1.5 exposes this linked processor/effect pair
+                // through the experimental helper; the app's @OptIn above covers it.
+                val speedProvider = object : SpeedProvider {
+                    override fun getSpeed(presentationTimeUs: Long): Float = clip.speed.coerceIn(0.5f, 2.0f)
+                    override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+                }
+                val speedEffects = Effects.createExperimentalSpeedChangingEffect(speedProvider)
                 val audioProcessors = listOf<AudioProcessor>(
+                    speedEffects.first,
                     VolumeAudioProcessor(if (clip.isMuted) 0f else videoVolume)
                 )
+                val videoEffects = baseVideoEffects.toMutableList().apply { add(speedEffects.second) }
                 EditedMediaItem.Builder(mediaItem)
-                    .setEffects(Effects(audioProcessors, baseVideoEffects.toList()))
+                    .setEffects(Effects(audioProcessors, videoEffects))
                     .build()
             }
             val sequences = mutableListOf(
