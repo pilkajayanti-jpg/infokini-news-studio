@@ -1,24 +1,36 @@
 package id.infokini.news.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import id.infokini.news.R
 import id.infokini.news.data.model.TvTemplate
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -50,6 +62,10 @@ fun InfoKiniBroadcastHeaderBug(modifier: Modifier = Modifier, showClock: Boolean
     }
 }
 
+/**
+ * Editable lower-third preview. The surrounding canvas remains transparent so this
+ * graphic can be composited over footage without a rectangular background.
+ */
 @Composable
 fun BroadcastLowerThirdOverlay(
     template: TvTemplate?,
@@ -59,56 +75,136 @@ fun BroadcastLowerThirdOverlay(
     runningText: String,
     modifier: Modifier = Modifier
 ) {
-    val accent = template?.let { Color(it.accentHex) } ?: Color(0xFF06B6D4)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        if (template?.badgeText?.isNotBlank() == true) {
-            Text(
-                (if (template == TvTemplate.BREAKING_NEWS || template == TvTemplate.LAPORAN_LANGSUNG) "● " else "") + template!!.badgeText,
-                color = Color.White,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier.background(accent, RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            )
-        }
-        if (headline.isNotBlank()) {
-            Text(
-                headline,
-                color = Color.White,
-                fontSize = 14.sp,
-                lineHeight = 17.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().background(Color(0xEE0B162C))
-                    .border(width = 1.dp, color = accent)
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
-            )
-        }
-        if (lowerThirdTitle.isNotBlank() || lowerThirdSubtitle.isNotBlank()) {
+    val accent = template?.let { Color(it.accentHex) } ?: Color(0xFF087BFF)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF061B58), Color(0xFF087BFF), Color(0xFF061B58))
+                    )
+                )
+                .border(1.dp, Color(0xFF25D8FF)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth().background(Color(0xF2F8FAFC))
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier
+                    .width(104.dp)
+                    .height(56.dp)
+                    .padding(start = 6.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
-                Text(lowerThirdTitle, color = Color(0xFF0B162C), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                if (lowerThirdSubtitle.isNotBlank()) {
-                    Text("• $lowerThirdSubtitle", color = Color(0xFF334155), fontSize = 9.sp, maxLines = 1)
+                Image(
+                    painter = painterResource(R.drawable.ic_infokini_logo),
+                    contentDescription = "Logo InfoKini",
+                    modifier = Modifier.size(34.dp)
+                )
+                Spacer(Modifier.width(3.dp))
+                Column(verticalArrangement = Arrangement.Center) {
+                    Row {
+                        Text("info", color = Color(0xFF35D8FF), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text("kini", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    }
+                    Text("NEWS", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 }
             }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(49.dp)
+                    .clip(RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFF9FCFF), Color(0xFFDCE8F5), Color(0xFFB8CBE0))
+                        )
+                    )
+                    .border(1.dp, Color.White, RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp)),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (headline.isNotBlank()) {
+                    Text(
+                        headline,
+                        color = Color(0xFF071A3C),
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .width(72.dp)
+                    .height(62.dp)
+                    .padding(start = 4.dp, end = 5.dp, top = 2.dp, bottom = 2.dp)
+                    .background(Color(0xFF0754D8), RoundedCornerShape(4.dp))
+                    .border(2.dp, Color.White, RoundedCornerShape(4.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Foto reporter belum dipilih",
+                    tint = Color(0xFF06122D),
+                    modifier = Modifier.size(47.dp)
+                )
+            }
         }
-        if (runningText.isNotBlank()) {
-            Text(
-                runningText,
-                color = Color.White,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE)
-                    .background(Color(0xF5070F1E))
-                    .padding(horizontal = 8.dp, vertical = 5.dp)
-            )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(20.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF06133D), Color(0xFF082B72), Color(0xFF06133D))
+                    )
+                )
+                .border(1.dp, accent),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(76.dp)
+                    .height(17.dp)
+                    .background(Color(0xFF078DFF)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("INFO KINI", color = Color.White, fontWeight = FontWeight.Black, fontSize = 7.sp)
+            }
+            if (lowerThirdTitle.isNotBlank() || lowerThirdSubtitle.isNotBlank()) {
+                Text(
+                    listOf(lowerThirdTitle, lowerThirdSubtitle).filter { it.isNotBlank() }.joinToString(" • "),
+                    color = Color.White,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(horizontal = 7.dp)
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (runningText.isNotBlank()) {
+                Text(
+                    runningText,
+                    color = Color.White,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).basicMarquee(iterations = Int.MAX_VALUE).padding(end = 6.dp)
+                )
+            }
         }
     }
 }
