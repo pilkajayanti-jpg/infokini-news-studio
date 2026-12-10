@@ -3,6 +3,7 @@ package id.infokini.news.feature.video
 import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.Toast
+import android.widget.ImageView
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -169,6 +170,15 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
         contract = ActivityResultContracts.GetContent()
     ) { uri -> viewModel.setNarration(uri) }
 
+    val reporterPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            viewModel.setReporterPhoto(uri)
+        }
+    }
+
     val previewRatio = state.aspectRatio.ratioW.toFloat() / state.aspectRatio.ratioH.toFloat()
     val mappedTemplate = mapToTvTemplate(state.tvTemplate)
 
@@ -214,7 +224,8 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                         headline = if (state.showHeadline) state.headline else "",
                         lowerThirdTitle = if (state.showDescription) state.lowerThirdTitle else "",
                         lowerThirdSubtitle = if (state.showDescription) state.lowerThirdSubtitle else "",
-                        runningText = state.runningText, modifier = Modifier.align(Alignment.BottomCenter)
+                        runningText = state.runningText, reporterPhotoUri = state.reporterPhotoUri,
+                        modifier = Modifier.align(Alignment.BottomCenter)
                     )
                 }
             }
@@ -363,6 +374,12 @@ fun VideoEditorScreen(viewModel: VideoEditorViewModel) {
                         InfoKiniTvNewsTemplate.entries.forEach { template ->
                             FilterChip(selected = state.tvTemplate == template, onClick = { viewModel.selectTvTemplate(template) }, label = { Text(template.label, fontSize = 11.sp) })
                         }
+                    }
+                    OutlinedButton(onClick = { reporterPhotoPicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (state.reporterPhotoUri == null) "Pilih Foto Reporter" else "Ganti Foto Reporter")
+                    }
+                    if (state.reporterPhotoUri != null) {
+                        OutlinedButton(onClick = { viewModel.setReporterPhoto(null) }, modifier = Modifier.fillMaxWidth()) { Text("Hapus Foto Reporter") }
                     }
                     OutlinedTextField(value = state.headline, onValueChange = { viewModel.updateBroadcastOverlays(headline = it) }, label = { Text("Judul Berita TV") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
