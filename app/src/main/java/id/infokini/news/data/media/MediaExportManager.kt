@@ -59,8 +59,22 @@ class MediaExportManager(private val context: Context) {
             val movies = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
             val directory = File(movies, "InfoKiniStudio")
             if (!directory.exists() && !directory.mkdirs()) error("Folder Movies/InfoKiniStudio tidak dapat dibuat.")
-            val target = File(directory, "InfoKini_Video_${System.currentTimeMillis()}.mp4")
-            source.copyTo(target, overwrite = true)
+            val fileName = "InfoKini_Video_${System.currentTimeMillis()}.mp4"
+            val target = File(directory, fileName)
+            // Copy to a hidden temporary file first so an interrupted save never
+            // leaves a truncated MP4 visible in the user's Movies folder.
+            val temporary = File(directory, ".$fileName.pending")
+            try {
+                source.copyTo(temporary, overwrite = true)
+                check(temporary.length() == source.length() && temporary.length() > 0L) {
+                    "Salinan video tidak lengkap."
+                }
+                check(temporary.renameTo(target)) {
+                    "Video selesai disalin tetapi tidak dapat dipindahkan ke folder tujuan."
+                }
+            } finally {
+                if (temporary.exists()) temporary.delete()
+            }
             MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf("video/mp4"), null)
             Uri.fromFile(target)
         } else {
@@ -76,9 +90,10 @@ class MediaExportManager(private val context: Context) {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
                     source.inputStream().use { input -> input.copyTo(output) }
                 } ?: error("Penyimpanan video tidak dapat dibuka.")
-                context.contentResolver.update(uri, ContentValues().apply {
+                val published = context.contentResolver.update(uri, ContentValues().apply {
                     put(MediaStore.Video.Media.IS_PENDING, 0)
                 }, null, null)
+                check(published > 0) { "Video tersimpan tetapi gagal ditampilkan di Galeri." }
                 uri
             } catch (error: Exception) {
                 context.contentResolver.delete(uri, null, null)
