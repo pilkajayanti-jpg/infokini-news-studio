@@ -345,19 +345,21 @@ class VideoComposerEngine(private val context: Context) {
             canvas.drawText("INFO KINI", left + 8f * scale, bandTop + 15f * scale, bandText)
             val subline = listOf(visibleLowerTitle, visibleLowerSubtitle)
                 .filter { it.isNotBlank() }.joinToString(" • ")
-            if (subline.isNotBlank()) {
-                val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.WHITE; textSize = 11f * scale
+            val bandContent = listOf(subline, runningText)
+                .filter { it.isNotBlank() }.joinToString("   •   ")
+            if (bandContent.isNotBlank()) {
+                val bandContentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE; textSize = 10f * scale
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 }
-                canvas.drawText(subline.take(100), left + 92f * scale, bandTop + 15f * scale, subPaint)
-            }
-            if (runningText.isNotBlank()) {
-                val tickerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.WHITE; textSize = 11f * scale
-                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                val availableWidth = (right - left - 190f * scale).coerceAtLeast(1f)
+                var visibleContent = bandContent
+                while (visibleContent.isNotEmpty() &&
+                    bandContentPaint.measureText(visibleContent) > availableWidth
+                ) {
+                    visibleContent = visibleContent.dropLast(1)
                 }
-                canvas.drawText(runningText.take(100), left + 92f * scale, bandTop + 15f * scale, tickerPaint)
+                canvas.drawText(visibleContent, left + 92f * scale, bandTop + 15f * scale, bandContentPaint)
             }
             if (showClockAndDate) {
                 val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
