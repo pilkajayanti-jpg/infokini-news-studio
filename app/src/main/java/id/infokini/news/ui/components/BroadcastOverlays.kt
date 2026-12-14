@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +58,7 @@ fun InfoKiniBroadcastHeaderBug(modifier: Modifier = Modifier, showClock: Boolean
             Text(
                 SimpleDateFormat("dd MMM yyyy • HH:mm", Locale("id", "ID")).format(Date()) + " WIB",
                 color = Color(0xFF67E8F9),
-                fontSize = 8.sp,
+                fontSize = 7.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.background(Color(0xD9070F1E), RoundedCornerShape(3.dp)).padding(3.dp)
             )
@@ -87,7 +88,7 @@ fun BroadcastLowerThirdOverlay(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
+                .height(58.dp)
                 .background(
                     Brush.horizontalGradient(
                         listOf(Color(0xFF061B58), Color(0xFF087BFF), Color(0xFF061B58))
@@ -98,8 +99,8 @@ fun BroadcastLowerThirdOverlay(
         ) {
             Row(
                 modifier = Modifier
-                    .width(104.dp)
-                    .height(56.dp)
+                    .width(108.dp)
+                    .height(52.dp)
                     .padding(start = 6.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -107,22 +108,22 @@ fun BroadcastLowerThirdOverlay(
                 Image(
                     painter = painterResource(R.drawable.ic_infokini_logo),
                     contentDescription = "Logo InfoKini",
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(31.dp)
                 )
                 Spacer(Modifier.width(3.dp))
                 Column(verticalArrangement = Arrangement.Center) {
                     Row {
-                        Text("info", color = Color(0xFF35D8FF), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text("info", color = Color(0xFF35D8FF), fontWeight = FontWeight.Black, fontSize = 12.sp)
                         Text("kini", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
                     }
-                    Text("NEWS", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("NEWS", color = Color.White, fontSize = 5.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 }
             }
 
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(49.dp)
+                    .height(46.dp)
                     .clip(RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp))
                     .background(
                         Brush.verticalGradient(
@@ -148,8 +149,8 @@ fun BroadcastLowerThirdOverlay(
 
             Box(
                 modifier = Modifier
-                    .width(72.dp)
-                    .height(62.dp)
+                    .width(78.dp)
+                    .height(58.dp)
                     .padding(start = 4.dp, end = 5.dp, top = 2.dp, bottom = 2.dp)
                     .background(Color(0xFF0754D8), RoundedCornerShape(4.dp))
                     .border(2.dp, Color.White, RoundedCornerShape(4.dp)),
@@ -159,7 +160,7 @@ fun BroadcastLowerThirdOverlay(
                     AndroidView(
                         factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
                         update = { view -> view.setImageURI(reporterPhotoUri) },
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(70.dp)
                     )
                 } else {
                     Icon(
@@ -175,7 +176,7 @@ fun BroadcastLowerThirdOverlay(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(20.dp)
+                .height(18.dp)
                 .background(
                     Brush.horizontalGradient(
                         listOf(Color(0xFF06133D), Color(0xFF082B72), Color(0xFF06133D))
@@ -186,12 +187,12 @@ fun BroadcastLowerThirdOverlay(
         ) {
             Box(
                 modifier = Modifier
-                    .width(76.dp)
-                    .height(17.dp)
+                    .width(82.dp)
+                    .height(15.dp)
                     .background(Color(0xFF078DFF)),
                 contentAlignment = Alignment.Center
             ) {
-                Text("INFO KINI", color = Color.White, fontWeight = FontWeight.Black, fontSize = 7.sp)
+                Text("INFO KINI", color = Color.White, fontWeight = FontWeight.Black, fontSize = 6.sp)
             }
             if (lowerThirdTitle.isNotBlank() || lowerThirdSubtitle.isNotBlank()) {
                 Text(
