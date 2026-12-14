@@ -240,138 +240,134 @@ class VideoComposerEngine(private val context: Context) {
             }
             canvas.drawText("InfoKini Studio powered by Wandi Azis", 24f * scale, 38f * scale, wmPaint)
         }
-        if (reporterBitmap != null) {
-            val photoRect = RectF(width - 96f * scale, 18f * scale, width - 24f * scale, 88f * scale)
-            val photoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            canvas.drawBitmap(reporterBitmap, null, photoRect, photoPaint)
-            val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                style = Paint.Style.STROKE
-                strokeWidth = 3f * scale
-            }
-            canvas.drawRect(photoRect, framePaint)
-            reporterBitmap.recycle()
-        }
-        if (showLogo || tvTemplate != InfoKiniTvNewsTemplate.TANPA_TEMPLATE) {
-            val bugW = 190f * scale
-            val bugH = 44f * scale
-            val bugLeft = width - bugW - 24f * scale
-            val bugTop = 22f * scale
-            val bugRect = RectF(bugLeft, bugTop, bugLeft + bugW, bugTop + bugH)
-            val bugBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 11, 22, 44) }
-            val bugBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(6, 182, 212)
-                style = Paint.Style.STROKE
-                strokeWidth = 2f * scale
-            }
-            canvas.drawRoundRect(bugRect, 8f * scale, 8f * scale, bugBg)
-            canvas.drawRoundRect(bugRect, 8f * scale, 8f * scale, bugBorder)
-            val logo = ContextCompat.getDrawable(context, R.drawable.ic_infokini_logo)
-            val iconSize = (28f * scale).toInt()
-            logo?.setBounds(
-                (bugLeft + 10f * scale).toInt(), (bugTop + 8f * scale).toInt(),
-                (bugLeft + 10f * scale).toInt() + iconSize, (bugTop + 8f * scale).toInt() + iconSize
-            )
-            logo?.draw(canvas)
-            val bugText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = 19f * scale
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            }
-            canvas.drawText("INFOKINI TV", bugLeft + 46f * scale, bugTop + 29f * scale, bugText)
-            if (showClockAndDate) {
-                val stamp = SimpleDateFormat("dd MMM yyyy · HH:mm 'WIB'", Locale("id", "ID")).format(Date())
-                val clockRect = RectF(bugLeft, bugTop + bugH + 5f * scale, bugLeft + bugW, bugTop + bugH + 28f * scale)
-                val clockBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(215, 7, 15, 30) }
-                val clockTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.rgb(103, 232, 249)
-                    textSize = 13f * scale
-                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                    textAlign = Paint.Align.CENTER
-                }
-                canvas.drawRoundRect(clockRect, 4f * scale, 4f * scale, clockBg)
-                canvas.drawText(stamp, clockRect.centerX(), clockRect.bottom - 6f * scale, clockTxt)
-            }
-        }
         val hasTemplate = tvTemplate != InfoKiniTvNewsTemplate.TANPA_TEMPLATE
         val visibleHeadline = if (showHeadline) headline else ""
         val visibleLowerTitle = if (showDescription) lowerThirdTitle else ""
         val visibleLowerSubtitle = if (showDescription) lowerThirdSubtitle else ""
-        val hasTitle = visibleHeadline.isNotBlank() || visibleLowerTitle.isNotBlank() || visibleLowerSubtitle.isNotBlank()
-        val accentColor = (tvTemplate.accentHex and 0xFFFFFFFFL).toInt()
-        if (hasTemplate || hasTitle) {
-            val tickerReserve = if (runningText.isNotBlank()) 46f * scale else 16f * scale
-            val ltHeight = if (visibleLowerTitle.isNotBlank() || visibleLowerSubtitle.isNotBlank()) 42f * scale else 0f
-            val headlineHeight = if (visibleHeadline.isNotBlank()) 56f * scale else 0f
-            val badgeHeight = if (hasTemplate) 30f * scale else 0f
-            val bottomAnchor = height - tickerReserve
-            val ltTop = bottomAnchor - ltHeight
-            val headlineTop = ltTop - headlineHeight
-            val badgeTop = headlineTop - badgeHeight
-            if (hasTemplate && tvTemplate.badgeText.isNotBlank()) {
-                val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
-                val badgeWidth = 260f * scale
-                canvas.drawRoundRect(
-                    RectF(28f * scale, badgeTop, 28f * scale + badgeWidth, headlineTop + 4f * scale),
-                    6f * scale, 6f * scale, badgePaint
-                )
-                val badgeTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.WHITE
-                    textSize = 16f * scale
+        val hasAnyText = visibleHeadline.isNotBlank() || visibleLowerTitle.isNotBlank() ||
+            visibleLowerSubtitle.isNotBlank() || runningText.isNotBlank()
+        if (hasTemplate || hasAnyText || showLogo) {
+            // Transparent broadcast lower-third inspired by the user's supplied reference:
+            // InfoKini logo left, silver editable headline panel center, reporter photo right.
+            val margin = 18f * scale
+            val bottomBandH = 22f * scale
+            val mainH = 58f * scale
+            val photoW = 82f * scale
+            val logoW = 166f * scale
+            val mainTop = height - margin - bottomBandH - mainH
+            val mainBottom = mainTop + mainH
+            val left = margin
+            val right = width - margin
+            val photoLeft = right - photoW
+            val logoRight = left + logoW
+            val titleLeft = logoRight + 8f * scale
+            val titleRight = photoLeft - 8f * scale
+            val blue = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(left, mainTop, right, mainBottom,
+                    Color.rgb(5, 25, 91), Color.rgb(0, 111, 255), Shader.TileMode.CLAMP)
+            }
+            val blueEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(0, 190, 255); style = Paint.Style.STROKE; strokeWidth = 2f * scale
+            }
+            val silver = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(titleLeft, mainTop, titleLeft, mainBottom,
+                    Color.rgb(250, 253, 255), Color.rgb(183, 203, 226), Shader.TileMode.CLAMP)
+            }
+            val silverEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2f * scale
+            }
+            canvas.drawRoundRect(RectF(left, mainTop, right, mainBottom), 5f * scale, 5f * scale, blue)
+            canvas.drawRoundRect(RectF(left, mainTop, right, mainBottom), 5f * scale, 5f * scale, blueEdge)
+            canvas.drawRect(RectF(titleLeft, mainTop + 4f * scale, titleRight, mainBottom - 4f * scale), silver)
+            canvas.drawRect(RectF(titleLeft, mainTop + 4f * scale, titleRight, mainBottom - 4f * scale), silverEdge)
+
+            if (showLogo || hasTemplate) {
+                val logo = ContextCompat.getDrawable(context, R.drawable.ic_infokini_logo)
+                val iconSize = (34f * scale).toInt().coerceAtLeast(1)
+                logo?.setBounds((left + 8f * scale).toInt(), (mainTop + 11f * scale).toInt(),
+                    (left + 8f * scale).toInt() + iconSize, (mainTop + 11f * scale).toInt() + iconSize)
+                logo?.draw(canvas)
+                val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE; textSize = 19f * scale
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 }
-                val prefix = if (tvTemplate.showLiveDot) "● " else ""
-                canvas.drawText("$prefix${tvTemplate.badgeText}", 42f * scale, badgeTop + 21f * scale, badgeTxt)
+                canvas.drawText("infokini", left + 48f * scale, mainTop + 36f * scale, brandPaint)
             }
+
             if (visibleHeadline.isNotBlank()) {
-                val gradPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = LinearGradient(
-                        28f * scale, headlineTop, width - 28f * scale, ltTop,
-                        Color.argb(242, 11, 22, 44), Color.argb(228, 18, 34, 64), Shader.TileMode.CLAMP
-                    )
-                }
-                val topLinePaint = Paint().apply { color = accentColor }
-                canvas.drawRect(28f * scale, headlineTop, width - 28f * scale, ltTop, gradPaint)
-                canvas.drawRect(28f * scale, headlineTop, width - 28f * scale, headlineTop + 4f * scale, topLinePaint)
-                val hPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.WHITE
-                    textSize = 27f * scale
+                val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.rgb(7, 26, 60); textSize = 20f * scale
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 }
-                canvas.drawText(visibleHeadline.take(58), 44f * scale, headlineTop + 38f * scale, hPaint)
+                val maxWidth = (titleRight - titleLeft - 22f * scale).coerceAtLeast(1f)
+                val words = visibleHeadline.trim().split(Regex("\\s+"))
+                val lines = mutableListOf<String>()
+                var line = ""
+                for (word in words) {
+                    val candidate = if (line.isEmpty()) word else "$line $word"
+                    if (titlePaint.measureText(candidate) <= maxWidth || line.isEmpty()) line = candidate
+                    else { lines.add(line); line = word }
+                    if (lines.size == 2) break
+                }
+                if (line.isNotEmpty() && lines.size < 2) lines.add(line)
+                val lineHeight = 22f * scale
+                val textTop = mainTop + (mainH - lines.size * lineHeight) / 2f + 17f * scale
+                lines.take(2).forEachIndexed { index, value ->
+                    canvas.drawText(value, titleLeft + 12f * scale, textTop + index * lineHeight, titlePaint)
+                }
             }
-            if (ltHeight > 0f) {
-                val whiteBar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(245, 255, 255, 255) }
-                val accentBar = Paint().apply { color = accentColor }
-                canvas.drawRect(28f * scale, ltTop, width - 28f * scale, bottomAnchor, whiteBar)
-                canvas.drawRect(28f * scale, ltTop, 36f * scale, bottomAnchor, accentBar)
-                val ltTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.rgb(7, 15, 30)
-                    textSize = 19f * scale
+
+            if (reporterBitmap != null) {
+                val photoRect = RectF(photoLeft, mainTop, right, mainBottom)
+                canvas.drawBitmap(reporterBitmap, null, photoRect, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                reporterBitmap.recycle()
+            }
+            val photoFrame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2f * scale
+            }
+            canvas.drawRect(RectF(photoLeft, mainTop, right, mainBottom), photoFrame)
+
+            val bandTop = mainBottom + 3f * scale
+            val bandBottom = bandTop + bottomBandH
+            val bandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(left, bandTop, right, bandBottom,
+                    Color.rgb(4, 18, 58), Color.rgb(4, 42, 111), Shader.TileMode.CLAMP)
+            }
+            canvas.drawRect(left, bandTop, right, bandBottom, bandPaint)
+            val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(0, 137, 255)
+            }
+            canvas.drawRect(left, bandTop, left + 82f * scale, bandBottom, labelPaint)
+            val bandText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE; textSize = 11f * scale
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            }
+            canvas.drawText("INFO KINI", left + 8f * scale, bandTop + 15f * scale, bandText)
+            val subline = listOf(visibleLowerTitle, visibleLowerSubtitle)
+                .filter { it.isNotBlank() }.joinToString(" • ")
+            if (subline.isNotBlank()) {
+                val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE; textSize = 11f * scale
                     typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 }
-                val combined = listOf(visibleLowerTitle, visibleLowerSubtitle).filter { it.isNotBlank() }.joinToString(" — ")
-                canvas.drawText(combined.take(72), 48f * scale, ltTop + 27f * scale, ltTxt)
+                canvas.drawText(subline.take(100), left + 92f * scale, bandTop + 15f * scale, subPaint)
             }
-        }
-        if (runningText.isNotBlank()) {
-            val tickerTop = height - 40f * scale
-            val tickerBg = Paint().apply { color = Color.argb(245, 7, 15, 30) }
-            val tickerTag = Paint().apply { color = Color.rgb(6, 182, 212) }
-            val tagTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(7, 15, 30)
-                textSize = 16f * scale
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            if (runningText.isNotBlank()) {
+                val tickerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE; textSize = 11f * scale
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                }
+                canvas.drawText(runningText.take(100), left + 92f * scale, bandTop + 15f * scale, tickerPaint)
             }
-            val tickerText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = 18f * scale
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            if (showClockAndDate) {
+                val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.rgb(103, 232, 249); textSize = 9f * scale
+                    typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                    textAlign = Paint.Align.RIGHT
+                }
+                val stamp = SimpleDateFormat("dd MMM yyyy · HH:mm 'WIB'", Locale("id", "ID")).format(Date())
+                canvas.drawText(stamp, right - 8f * scale, bandTop + 15f * scale, clockPaint)
             }
-            canvas.drawRect(0f, tickerTop, width.toFloat(), height.toFloat(), tickerBg)
-            canvas.drawRect(0f, tickerTop, 132f * scale, height.toFloat(), tickerTag)
-            canvas.drawText("INFO KINI", 18f * scale, height - 13f * scale, tagTxt)
-            canvas.drawText(SpannableString(runningText).toString(), 148f * scale, height - 13f * scale, tickerText)
         }
         return bitmap
     }
