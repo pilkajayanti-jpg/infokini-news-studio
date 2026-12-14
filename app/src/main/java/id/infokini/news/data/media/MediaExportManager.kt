@@ -87,9 +87,22 @@ class MediaExportManager(private val context: Context) {
             val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
                 ?: error("Tidak dapat membuat file video.")
             try {
+                var copiedBytes = 0L
                 context.contentResolver.openOutputStream(uri)?.use { output ->
-                    source.inputStream().use { input -> input.copyTo(output) }
+                    source.inputStream().use { input ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            copiedBytes += count
+                        }
+                        output.flush()
+                    }
                 } ?: error("Penyimpanan video tidak dapat dibuka.")
+                check(copiedBytes == source.length() && copiedBytes > 0L) {
+                    "Salinan video tidak lengkap. Coba simpan kembali."
+                }
                 val published = context.contentResolver.update(uri, ContentValues().apply {
                     put(MediaStore.Video.Media.IS_PENDING, 0)
                 }, null, null)
