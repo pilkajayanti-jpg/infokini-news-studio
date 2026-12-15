@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +52,7 @@ import id.infokini.news.ui.theme.NavyBorder
 import id.infokini.news.ui.theme.NavyDeep
 import id.infokini.news.ui.theme.NavyPrimary
 import id.infokini.news.ui.theme.NavySurface
+import java.net.URI
 
 @Composable
 fun AiNewsScreen(viewModel: AiNewsViewModel, onSendTextToTts: (String) -> Unit) {
@@ -99,6 +99,10 @@ fun AiNewsScreen(viewModel: AiNewsViewModel, onSendTextToTts: (String) -> Unit) 
         }
         state.statusMessage?.let { Text(it, color = CyanLight, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().background(NavySurface, RoundedCornerShape(6.dp)).padding(10.dp)) }
         state.draft?.let { draft ->
+            val distinctSourceDomains = draft.sources.mapNotNull { source ->
+                runCatching { URI(source.url).host?.lowercase()?.removePrefix("www.") }.getOrNull()
+            }.filter { it.isNotBlank() }.distinct().size
+            val canApprove = distinctSourceDomains >= 2
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(NavyPrimary).border(1.dp, NavyBorder, RoundedCornerShape(10.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (draft.headline.isNotBlank()) Text(draft.headline, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 if (draft.factCheckVerdict.isNotBlank()) Text("Status Verifikasi: ${draft.factCheckVerdict}", color = BroadcastAmber, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -117,18 +121,19 @@ fun AiNewsScreen(viewModel: AiNewsViewModel, onSendTextToTts: (String) -> Unit) 
                         Icon(Icons.Default.OpenInNew, contentDescription = "Buka sumber", tint = CyanBroadcast)
                     }
                 }
+                Text("Domain sumber berbeda: $distinctSourceDomains / 2. Persetujuan hanya tersedia jika ada minimal dua domain berbeda. Ini bukan verifikasi kebenaran; redaktur tetap wajib membuka dan memeriksa sumber.", color = if (canApprove) CyanLight else BroadcastAmber, fontSize = 11.sp)
                 Text(draft.disclaimer, color = GrayTextSecondary, fontSize = 10.sp)
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (draft.isApprovedByUser) BroadcastGreen.copy(alpha = .2f) else NavySurface).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = draft.isApprovedByUser, onCheckedChange = viewModel::setApproval)
-                    Text("Saya sudah memeriksa isi dan sumber serta menyetujui draf ini.", color = Color.White, fontSize = 12.sp)
+                    Checkbox(checked = draft.isApprovedByUser, onCheckedChange = viewModel::setApproval, enabled = canApprove)
+                    Text("Saya sudah membuka, memeriksa isi dan sumber, serta menyetujui draf ini.", color = Color.White, fontSize = 12.sp)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = viewModel::publishApprovedToTvStudio, enabled = draft.isApprovedByUser, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = BroadcastGreen)) {
+                    Button(onClick = viewModel::publishApprovedToTvStudio, enabled = draft.isApprovedByUser && canApprove, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = BroadcastGreen)) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White)
                         Spacer(Modifier.width(4.dp))
                         Text("Kirim ke TV", color = Color.White, fontSize = 12.sp)
                     }
-                    OutlinedButton(onClick = { onSendTextToTts(viewModel.approvedTextForTts()) }, enabled = draft.isApprovedByUser, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { onSendTextToTts(viewModel.approvedTextForTts()) }, enabled = draft.isApprovedByUser && canApprove, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Default.RecordVoiceOver, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
                         Text("Kirim ke TTS", fontSize = 12.sp)
