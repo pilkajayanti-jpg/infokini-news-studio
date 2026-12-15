@@ -60,12 +60,17 @@ jobs:
 
       - name: Install and launch on Android 9 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted runner may not expose KVM. Allow the emulator to use
+          # QEMU TCG instead of failing immediately when hardware accel is absent.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 28
           target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             adb wait-for-device

@@ -1,47 +1,72 @@
 # InfoKini AI Backend
 
-Backend minimal untuk tombol **Buat Naskah Video dengan AI** di aplikasi Android. Menggunakan OpenAI Responses API. API key hanya disimpan sebagai secret di Cloudflare Worker, tidak di APK atau Git.
+Backend Node.js untuk modul AI Redaktur pada aplikasi Android. Implementasi saat ini menggunakan **Google Gemini API** melalui paket `@google/genai` dan Google Search grounding. Ini bukan Cloudflare Worker dan bukan OpenAI Responses API.
 
-## Deploy ke Cloudflare Workers
+API key hanya boleh disimpan sebagai environment secret di server. Jangan memasukkan `GEMINI_API_KEY` ke APK, source Android, atau Git.
 
-1. Buat akun Cloudflare dan buka Workers & Pages.
-2. Buat Worker bernama \`infokini-ai-backend\`.
-3. Salin isi \`worker.js\` ke editor Worker dan deploy.
-4. Pada Settings → Variables and Secrets, tambahkan secret:
-   - \`OPENAI_API_KEY\`: API key dari OpenAI Platform.
-   - (Opsional) \`OPENAI_MODEL\`: model API yang tersedia pada akun Anda; default di kode adalah \`gpt-6.2-astra\`.
-5. Tambahkan aturan rate limiting di Cloudflare untuk endpoint \`/api/news-script\` (misalnya batasi per IP) dan pantau penggunaan. Jangan publikasikan endpoint tanpa pembatasan.
-6. Uji \`https://NAMA-WORKER.SUBDOMAIN.workers.dev/health\`; nilai \`configured\` harus \`true\`.
-7. Di aplikasi InfoKini Studio, buka AI Reporter, isi alamat backend HTTPS, topik, dan fakta, lalu tekan **BUAT NASKAH VIDEO DENGAN AI**.
+## Persyaratan
+
+- Node.js 20 atau lebih baru.
+- API key Gemini yang aktif dan akses API yang sesuai.
+- Hosting Node.js yang menyediakan URL HTTPS publik. Pilih penyedia hosting sesuai ketersediaan dan biaya akun Anda.
+
+## Menjalankan secara lokal
+
+Dari folder `backend`:
+
+```bash
+npm install
+```
+
+Atur environment variable `GEMINI_API_KEY` dan opsional `PORT` (default `3000`), lalu jalankan:
+
+```bash
+npm start
+```
+
+Pemeriksaan tipe:
+
+```bash
+npm run check
+```
+
+## Deploy
+
+1. Buat layanan aplikasi Node.js dari folder `backend` pada penyedia hosting yang mendukung Node.js 20+.
+2. Gunakan perintah instalasi `npm install` dan perintah start `npm start`.
+3. Tambahkan `GEMINI_API_KEY` sebagai secret/environment variable pada dashboard hosting. Jangan menaruh nilainya di repository.
+4. Atur port sesuai environment variable `PORT` yang diberikan penyedia hosting.
+5. Aktifkan HTTPS pada domain publik layanan.
+6. Uji endpoint `GET /health`. Respons `configured` harus bernilai `true`.
+7. Di aplikasi, buka AI Redaktur, masukkan URL HTTPS backend tersebut, lalu uji setiap jenis tugas.
 
 ## Endpoint
 
-\`POST /api/news-script\`
+Semua endpoint berikut menerima JSON:
 
-Request:
-\`\`\`json
+- `POST /api/news/draft`
+- `POST /api/news/discover`
+- `POST /api/news/fact-check`
+
+Contoh request:
+
+```json
 {
-  "topic": "Topik berita",
-  "facts": "Fakta dan hasil konfirmasi redaksi",
-  "sources": ["https://sumber-utama.example", "https://sumber-pembanding.example"]
+  "taskType": "ARTICLE",
+  "query": "Fakta, catatan wawancara, dan informasi awal yang sudah dikumpulkan redaksi",
+  "regionScope": "Bogor, Jawa Barat"
 }
-\`\`\`
+```
 
-Response:
-\`\`\`json
-{
-  "headline": "Judul draf",
-  "ticker": "Teks berjalan",
-  "script": "Naskah narasi video",
-  "verification_notes": "Catatan hal yang perlu diverifikasi",
-  "status": "draft_only"
-}
-\`\`\`
+Nilai `taskType` yang didukung: `HEADLINE`, `ARTICLE`, `PRESENTER_SCRIPT`, `TOPIC_SEARCH`, dan `FACT_CHECK`.
 
-## Batasan penting
+Respons memuat `headline`, `bodyText`, `presenterCue`, `factCheckVerdict`, `sources`, dan `disclaimer`.
 
-- Backend hanya menyusun draf dari fakta yang dimasukkan redaksi. Ia tidak membuka URL sumber, tidak memantau platform sosial, dan tidak membuktikan kebenaran klaim.
-- AI tidak dapat menyetujui berita. Verifikasi dan persetujuan redaksi tetap wajib dilakukan di aplikasi sebelum materi dipakai.
-- API OpenAI ditagihkan terpisah dari langganan ChatGPT. Atur batas penggunaan dan pantau biaya di akun API.
-- Jangan memasukkan data pribadi sensitif atau informasi rahasia ke bahan berita.
-- Endpoint ini membatasi ukuran input dan metode, tetapi rate limiting harus dikonfigurasi pada Cloudflare.
+## Keamanan dan batasan editorial
+
+- Tambahkan rate limiting di reverse proxy/hosting sebelum membuka layanan ke publik. Implementasi server saat ini belum memiliki rate limiter bawaan atau autentikasi pengguna.
+- Batasi akses dan pantau pemakaian API agar biaya tidak membengkak.
+- Endpoint health hanya menunjukkan apakah server memiliki konfigurasi API key; itu bukan tes menyeluruh terhadap kuota atau ketersediaan Gemini.
+- Google Search grounding menyediakan rujukan yang ditemukan model, tetapi bukan bukti bahwa semua klaim benar atau bahwa sumber saling independen.
+- AI hanya menghasilkan draf. Redaktur wajib membuka sumber asli, memeriksa tanggal/konteks, meminta konfirmasi bila diperlukan, dan menyetujui materi sebelum publikasi.
+- Jangan memasukkan data pribadi sensitif atau informasi rahasia ke dalam prompt berita.
