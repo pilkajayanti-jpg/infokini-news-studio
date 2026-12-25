@@ -141,7 +141,7 @@ private fun InfoKiniApp() {
                 listOf(Page.HOME, Page.VIDEO, Page.PHOTO, Page.EDITORIAL).forEach { item ->
                     NavigationBarItem(selected = page == item, onClick = { page = item },
                         icon = { Text(when (item) { Page.HOME -> "⌂"; Page.VIDEO -> "▶"; Page.PHOTO -> "▧"; else -> "✎" }, fontSize = 18.sp) },
-                        label = { Text(when (item) { Page.HOME -> "Home"; Page.VIDEO -> "Video"; Page.PHOTO -> "Foto"; else -> "Redaktur" }, fontSize = 10.sp) },
+                        label = { Text(when (item) { Page.HOME -> "Home"; Page.VIDEO -> "Video"; Page.PHOTO -> "Foto"; else -> "Reporter" }, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Accent, selectedTextColor = Accent, indicatorColor = Color(0xFF244564), unselectedIconColor = Muted, unselectedTextColor = Muted))
                 }
             }
@@ -317,7 +317,7 @@ private fun HomePage(go: (Page) -> Unit) {
             Triple("DESAIN GRAFIS", "Poster, thumbnail, crop, dan teks foto", Page.PHOTO_DESIGN),
             Triple("EKSPOR FOTO", "Simpan hasil desain ke perangkat", Page.PHOTO_EXPORT),
             Triple("TEMPLATE STUDIO", "Paket grafis dan format acara berita", Page.TEMPLATE),
-            Triple("AI REDAKTUR", "Pantau topik dan kumpulkan berita", Page.EDITORIAL),
+            Triple("REPORTER", "Telusuri berita, catat sumber, dan susun bahan liputan", Page.EDITORIAL),
             Triple("SUMBER BERITA", "Daftar sumber, tautan, dan verifikasi", Page.NEWS_SOURCES),
             Triple("DRAF & VERIFIKASI", "Naskah AI, cek fakta, dan persetujuan", Page.NEWS_DRAFTS),
             Triple("PRESENTER DIGITAL", "Presenter manusia orisinal dan avatar", Page.PRESENTER_AVATAR),
@@ -367,7 +367,7 @@ private fun StudioModulePage(page: Page) {
         Page.GRAPHICS -> Triple("PAKET GRAFIS", "Elemen visual pendukung siaran dan video berita.", listOf("Breaking news dan headline strap", "Papan skor olahraga", "Peta lokasi dan penanda", "Grafik data dan infografik", "Cuaca dan informasi layanan publik"))
         Page.LIVE_SETUP -> Triple("KONEKSI SIARAN LANGSUNG", "Persiapan integrasi resmi platform streaming.", listOf("Hubungkan kanal YouTube melalui OAuth", "Siapkan tujuan live TikTok sesuai akses akun", "Siapkan Facebook Live", "Konfigurasi RTMP/stream key secara aman", "Uji koneksi, audio, dan video sebelum tayang"))
         Page.SETTINGS -> Triple("PENGATURAN STUDIO", "Identitas kanal dan preferensi produksi.", listOf("Nama kanal dan logo InfoKini", "Watermark infokini.news", "Folder penyimpanan dan kualitas ekspor", "Bahasa aplikasi dan preferensi suara", "Privasi, izin media, dan pengelolaan data"))
-        Page.HELP -> Triple("PANDUAN & BANTUAN", "Petunjuk penggunaan serta keterangan kesiapan fitur.", listOf("Panduan membuat proyek berita", "Panduan editor foto dan video", "Panduan verifikasi AI Redaktur", "Daftar fitur yang memerlukan internet atau API", "Informasi versi dan diagnostik aplikasi"))
+        Page.HELP -> Triple("PANDUAN & BANTUAN", "Petunjuk penggunaan serta keterangan kesiapan fitur.", listOf("Panduan membuat proyek berita", "Panduan editor foto dan video", "Panduan penelusuran sumber dan verifikasi berita", "Daftar fitur yang memerlukan internet atau API", "Informasi versi dan diagnostik aplikasi"))
         else -> Triple("RUANG STUDIO", "Halaman fitur InfoKini News Studio.", listOf("Fitur sedang disiapkan"))
     }
     PageHeading("INFO KINI • RUANG PRODUKSI", module.first, module.second)
@@ -875,7 +875,7 @@ private fun TemplatePage(selected: String, choose: (String) -> Unit) {
 @Composable
 private fun EditorialPage(topic: String, onTopic: (String) -> Unit, sourceA: String, onSourceA: (String) -> Unit, sourceB: String, onSourceB: (String) -> Unit, script: String, onScript: (String) -> Unit, results: List<String>, status: String, search: () -> Unit, toVideo: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        PageHeading("RUANG REDAKSI / 03", "AI Redaktur", "Cari bahan awal, periksa sumber, lalu susun draf. Tidak ada publikasi otomatis.")
+        PageHeading("RUANG REPORTER / 03", "Penelusuran Berita", "Cari bahan awal, buka sumber asli, dan susun draf liputan. Tidak ada publikasi otomatis.")
         CardBlock {
             EditField("Topik pencarian", topic, onTopic, "Contoh: banjir Cigombong")
             ActionButton("CARI JUDUL DARI GOOGLE NEWS", search, true)
